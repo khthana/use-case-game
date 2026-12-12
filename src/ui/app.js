@@ -58,8 +58,25 @@ function defaultPosition(id) {
     const n = run.pieces.filter((p) => isActor(p.id)).length
     return { x: n % 2 ? W - 100 : 100, y: 110 + Math.floor(n / 2) * 150 }
   }
+  // use case เรียงเป็นคอลัมน์เดียวกลางกรอบ เส้นจาก actor ซ้าย/ขวาจึงไม่ลากผ่านวงรีอื่น
+  // เกิน 7 ชิ้นจึงขึ้นคอลัมน์ใหม่ (โจทย์ใหญ่ นศ. ลากจัดเองได้)
   const n = run.pieces.filter((p) => !isActor(p.id)).length
-  return { x: BOX.x + 120 + (n % 2) * 220, y: BOX.y + 70 + Math.floor(n / 2) * 80 }
+  const perColumn = 7
+  const col = Math.floor(n / perColumn)
+  return { x: BOX.x + BOX.w / 2 + (col % 2 ? 1 : -1) * Math.ceil(col / 2) * 2 * (UC_RX + 20), y: BOX.y + 80 + (n % perColumn) * 62 }
+}
+
+/** รูปทรงของชิ้นแบบวงรี ใช้หาจุดที่เส้นชนขอบชิ้น @param {import("../engine/run.js").Piece} p */
+function outline(p) {
+  return isActor(p.id) ? { cx: p.x, cy: p.y - 8, rx: 26, ry: 46 } : { cx: p.x, cy: p.y, rx: UC_RX, ry: UC_RY }
+}
+
+/** จุดบนขอบของชิ้นในทิศไปหาอีกชิ้น @param {ReturnType<typeof outline>} o @param {number} tx @param {number} ty */
+function edgePoint(o, tx, ty) {
+  const dx = tx - o.cx
+  const dy = ty - o.cy
+  const k = 1 / Math.hypot(dx / o.rx, dy / o.ry)
+  return Number.isFinite(k) && k < 1 ? { x: o.cx + dx * k, y: o.cy + dy * k } : { x: o.cx, y: o.cy }
 }
 
 function render() {
@@ -151,7 +168,11 @@ function boardSvg(wrong, wrongPairs) {
     if (!a || !b) continue
     const spot = pairSpot(l.from, l.to)
     const g = el("g", {})
-    const coords = { x1: a.x, y1: a.y, x2: b.x, y2: b.y }
+    const oa = outline(a)
+    const ob = outline(b)
+    const pa = edgePoint(oa, ob.cx, ob.cy)
+    const pb = edgePoint(ob, oa.cx, oa.cy)
+    const coords = { x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y }
     g.append(el("line", { class: `line ${wrongPairs.has(spot) ? "wrong" : ""}`, ...coords }))
     const hit = el("line", { class: "line-hit", ...coords })
     hit.append(el("title", {}, "คลิกเพื่อลบเส้น"))
