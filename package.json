@@ -1,0 +1,16 @@
+{
+  "name": "use-case-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "serve": "http-server -c-1 -p 5173 ."
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

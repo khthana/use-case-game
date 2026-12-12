@@ -1,0 +1,112 @@
+/* หน้าตาชั่วคราวของ #2 — แนว "โลกของโจทย์" เต็มรูปอยู่ในตั๋วหน้าตาฉากคลินิก */
+:root {
+  --ink: #23324a;
+  --paper: #fbf6ec;
+  --sky: #e6f0f5;
+  --teal: #1f7a6d;
+  --red: #c0392b;
+  --muted: #6b778a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Mitr", system-ui, sans-serif;
+  font-weight: 300;
+  color: var(--ink);
+  background: var(--sky);
+}
+#app {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 16px;
+  padding: 16px;
+  min-height: 100vh;
+}
+.side { display: flex; flex-direction: column; gap: 12px; }
+.story {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.story h1 { font-size: 18px; font-weight: 500; margin: 0 0 6px; }
+.palette h2, .feedback h2 { font-size: 15px; font-weight: 500; margin: 0 0 6px; }
+.palette ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.chip.actor { border-radius: 4px; }
+.chip:hover { background: #fff; }
+.board-wrap { display: flex; flex-direction: column; gap: 10px; }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn {
+  font: inherit;
+  font-size: 15px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 6px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 400; }
+.tip { font-size: 13px; color: var(--muted); }
+svg.board {
+  width: 100%;
+  height: auto;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  touch-action: none;
+  user-select: none;
+}
+.boundary { fill: #fff; stroke: var(--ink); stroke-width: 2; }
+.boundary-label { font-size: 14px; font-weight: 500; fill: var(--ink); }
+.piece { cursor: grab; }
+.piece text { font-size: 14px; fill: var(--ink); pointer-events: none; }
+.piece ellipse, .piece .actor-body { fill: #fff; stroke: var(--ink); stroke-width: 2; }
+.piece .actor-limb { stroke: var(--ink); stroke-width: 2; fill: none; }
+.piece.picked ellipse, .piece.picked .actor-body { stroke: var(--teal); stroke-width: 3; }
+.piece.wrong ellipse, .piece.wrong .actor-body { stroke: var(--red); stroke-width: 3; }
+.remove { cursor: pointer; }
+.remove circle { fill: var(--paper); stroke: var(--muted); }
+.remove text { font-size: 12px; fill: var(--muted); pointer-events: none; }
+.line { stroke: var(--ink); stroke-width: 2; }
+.line.wrong { stroke: var(--red); stroke-dasharray: 6 4; }
+.line-hit { stroke: transparent; stroke-width: 14; cursor: pointer; }
+.feedback {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.feedback ul { margin: 0; padding-left: 18px; }
+.feedback li { margin: 3px 0; }
+.pass {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(35 50 74 / 0.45);
+}
+.pass-card {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 24px 32px;
+  text-align: center;
+  min-width: 280px;
+}
+.pass-card h2 { font-weight: 500; margin: 0 0 8px; font-size: 26px; color: var(--teal); }
+@media (max-width: 900px) { #app { grid-template-columns: 1fr; } }
