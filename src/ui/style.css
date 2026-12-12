@@ -62,8 +62,10 @@ body {
 .btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 400; }
 .tip { font-size: 13px; color: var(--muted); }
 svg.board {
+  display: block;
   width: 100%;
   height: auto;
+  max-height: calc(100vh - 220px);
   background: var(--paper);
   border: 2px solid var(--ink);
   border-radius: 6px;
@@ -73,6 +75,7 @@ svg.board {
 .boundary { fill: #fff; stroke: var(--ink); stroke-width: 2; }
 .boundary-label { font-size: 14px; font-weight: 500; fill: var(--ink); }
 .piece { cursor: grab; }
+.hit-area { fill: transparent; }
 .piece text { font-size: 14px; fill: var(--ink); pointer-events: none; }
 .piece ellipse, .piece .actor-body { fill: #fff; stroke: var(--ink); stroke-width: 2; }
 .piece .actor-limb { stroke: var(--ink); stroke-width: 2; fill: none; }

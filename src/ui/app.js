@@ -176,6 +176,7 @@ function pieceSvg(p, wrong) {
   let rx = UC_RX
   if (isActor(p.id)) {
     g.append(
+      el("rect", { class: "hit-area", x: -40, y: -52, width: 80, height: 104 }),
       el("circle", { class: "actor-body", cx: 0, cy: -38, r: 11 }),
       el("path", { class: "actor-limb", d: "M0 -27 V2 M-18 -16 H18 M0 2 L-14 24 M0 2 L14 24" }),
       text(card?.text ?? p.id, { x: 0, y: 44, "text-anchor": "middle" }),
@@ -260,8 +261,11 @@ app.addEventListener("click", (e) => {
 
 /** @param {SVGSVGElement} svg @param {PointerEvent} e */
 function toBoard(svg, e) {
-  const r = svg.getBoundingClientRect()
-  return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }
+  // ใช้ CTM เพราะกระดานถูกจำกัดความสูง ภาพ viewBox อาจไม่เต็มกรอบของ element
+  const m = svg.getScreenCTM()
+  if (!m) return { x: 0, y: 0 }
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
+  return { x: p.x, y: p.y }
 }
 
 /** @param {number} v @param {number} lo @param {number} hi */
