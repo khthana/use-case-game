@@ -9,16 +9,22 @@ function play(commands) {
   return commands.reduce(apply, startRun(clinic))
 }
 
-const placeAll = ["pt", "dr", "pg", "book", "cancel", "diag", "pay"].map(
-  (id) => /** @type {const} */ ({ type: "place", id, x: 0, y: 0 }),
-)
-const connectAll = /** @type {const} */ ([
-  ["pt", "book"],
-  ["pt", "cancel"],
-  ["pt", "pay"],
-  ["dr", "diag"],
-  ["pg", "pay"],
-]).map(([from, to]) => /** @type {const} */ ({ type: "connect", from, to, line: "assoc" }))
+const OUTSIDE = { x: 100, y: 200 } // นอกกรอบระบบ
+const INSIDE = { x: 450, y: 200 } // ในกรอบระบบ
+const ACTORS = ["pt", "dr", "pg"]
+const USE_CASES = ["book", "cancel", "diag", "pay"]
+
+/** @param {string} id */
+const place = (id) => /** @type {const} */ ({ type: "place", id, ...(ACTORS.includes(id) ? OUTSIDE : INSIDE) })
+const placeAll = [...ACTORS, ...USE_CASES].map(place)
+/** @type {import("../src/engine/run.js").Command[]} */
+const connectAll = [
+  { type: "connect", from: "pt", to: "book", line: "assoc" },
+  { type: "connect", from: "pt", to: "cancel", line: "assoc" },
+  { type: "connect", from: "pt", to: "pay", line: "assoc" },
+  { type: "connect", from: "dr", to: "diag", line: "assoc" },
+  { type: "connect", from: "pg", to: "pay", line: "assoc" },
+]
 
 describe("ด่านประกอบ diagram ระดับ 1", () => {
   it("ผ่านเมื่อวางทุกชิ้นและลากเส้นครบตามเฉลย", () => {
@@ -47,7 +53,7 @@ describe("ด่านประกอบ diagram ระดับ 1", () => {
   })
 
   it("ลากเส้นธรรมดาจาก use case ไปหา actor ก็นับว่าตรงเฉลย", () => {
-    const reversed = connectAll.map((c) => ({ ...c, from: c.to, to: c.from }))
+    const reversed = connectAll.map((c) => (c.type === "connect" ? { ...c, from: c.to, to: c.from } : c))
     const run = play([...placeAll, ...reversed, { type: "check" }])
     expect(run.lastCheck?.passed).toBe(true)
   })
@@ -66,7 +72,7 @@ describe("ด่านประกอบ diagram ระดับ 1", () => {
   })
 
   it("ไม่ผ่านเมื่อวางชิ้นที่ไม่ควรอยู่บน diagram", () => {
-    const run = play([...placeAll, ...connectAll, { type: "place", id: "btn", x: 0, y: 0 }, { type: "check" }])
+    const run = play([...placeAll, ...connectAll, place("btn"), { type: "check" }])
     expect(run.lastCheck).toMatchObject({
       passed: false,
       mistakes: [{ spot: "piece:btn", kind: "extra", label: "กดปุ่มยืนยันการจอง" }],

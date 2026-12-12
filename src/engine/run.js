@@ -1,7 +1,7 @@
 // เครื่องเล่น: การเล่นโจทย์หนึ่งข้อ ไม่ผูกกับ DOM — รับคำสั่งแบบผู้เล่น คืนสถานะใหม่
 // สถานะเป็นข้อมูลล้วน (serialize ได้) เพื่อเก็บความคืบหน้าในภายหลัง
 
-import { findMistakes } from "./check.js"
+import { checkBoard } from "./check.js"
 import { pairSpot } from "./spot.js"
 
 /**
@@ -18,9 +18,11 @@ import { pairSpot } from "./spot.js"
  * }} Scenario
  * @typedef {{ id: string, x: number, y: number }} Piece
  * @typedef {{ from: string, to: string, line: LineType }} Line
- * @typedef {"missing"|"extra"} MistakeKind
+ * @typedef {"missing"|"extra"|"wrong-type"|"wrong-direction"|"wrong-place"} MistakeKind
  * @typedef {{ spot: string, kind: MistakeKind, label: string }} Mistake
- * @typedef {{ checkNo: number, passed: boolean, mistakes: Mistake[] }} CheckResult
+ * @typedef {"optional"|"actor-to-extension"} SuggestionKind
+ * @typedef {{ spot: string, kind: SuggestionKind, label: string }} Suggestion
+ * @typedef {{ checkNo: number, passed: boolean, mistakes: Mistake[], suggestions: Suggestion[] }} CheckResult
  * @typedef {{
  *   scenario: Scenario,
  *   pieces: Piece[],
@@ -34,6 +36,7 @@ import { pairSpot } from "./spot.js"
  *   | { type: "move", id: string, x: number, y: number }
  *   | { type: "remove", id: string }
  *   | { type: "connect", from: string, to: string, line: LineType }
+ *   | { type: "set-line", from: string, to: string, line: LineType }
  *   | { type: "disconnect", from: string, to: string }
  *   | { type: "check" }
  * } Command
@@ -63,12 +66,14 @@ export function apply(state, cmd) {
     case "connect":
       if (cmd.from === cmd.to || state.lines.some((l) => samePair(l, cmd))) return state
       return { ...state, lines: [...state.lines, { from: cmd.from, to: cmd.to, line: cmd.line }] }
+    case "set-line": // เลือกชนิดและทิศของเส้นที่ลากไว้แล้ว
+      return { ...state, lines: state.lines.map((l) => (samePair(l, cmd) ? { from: cmd.from, to: cmd.to, line: cmd.line } : l)) }
     case "disconnect":
       return { ...state, lines: state.lines.filter((l) => !samePair(l, cmd)) }
     case "check": {
       const checkNo = state.checkNo + 1
-      const mistakes = findMistakes(state.scenario, state.pieces, state.lines)
-      const result = { checkNo, passed: mistakes.length === 0, mistakes }
+      const { mistakes, suggestions } = checkBoard(state.scenario, state.pieces, state.lines)
+      const result = { checkNo, passed: mistakes.length === 0, mistakes, suggestions }
       return { ...state, checkNo, lastCheck: result, passed: result.passed }
     }
     default:

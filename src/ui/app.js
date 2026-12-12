@@ -1,5 +1,6 @@
 // ส่วนแสดงผลของด่านประกอบ diagram — ทุกการเปลี่ยนแปลงผ่าน apply() ของเครื่องเล่น
 
+import { BOARD, BOUNDARY as BOX } from "../engine/board.js"
 import { DIAGRAM_KINDS } from "../engine/check.js"
 import { apply, startRun } from "../engine/run.js"
 import { isPairSpot, pairSpot, spotPieces } from "../engine/spot.js"
@@ -8,10 +9,11 @@ import { isPairSpot, pairSpot, spotPieces } from "../engine/spot.js"
 /** @typedef {import("../engine/run.js").Scenario} Scenario */
 /** @typedef {import("../engine/run.js").Command} Command */
 /** @typedef {import("../engine/run.js").Mistake} Mistake */
+/** @typedef {import("../engine/run.js").Suggestion} Suggestion */
+/** @typedef {import("../engine/run.js").LineType} LineType */
 
-const W = 900
-const H = 560
-const BOX = { x: 220, y: 30, w: 460, h: 500 }
+const W = BOARD.width
+const H = BOARD.height
 const UC_RX = 80
 const UC_RY = 24
 const SVG_NS = "http://www.w3.org/2000/svg"
@@ -24,6 +26,16 @@ let run
 let mode = "move"
 /** @type {string|null} ชิ้นแรกที่เลือกตอนลากเส้น */
 let picked = null
+/** @type {{from: string, to: string} | null} เส้นที่เลือกไว้เพื่อกำหนดชนิด/ทิศ หรือลบ */
+let selectedLine = null
+
+/** @type {[LineType, string][]} */
+const LINE_TYPES = [
+  ["assoc", "เส้นธรรมดา"],
+  ["include", "«include»"],
+  ["extend", "«extend»"],
+  ["gen", "Generalization"],
+]
 let showPass = false
 /** กระดานถูกแก้หลังตรวจครั้งล่าสุด — เลิกทำเครื่องหมายจุดผิดเก่า */
 let marksStale = false
@@ -58,12 +70,12 @@ function defaultPosition(id) {
     const n = run.pieces.filter((p) => isActor(p.id)).length
     return { x: n % 2 ? W - 100 : 100, y: 110 + Math.floor(n / 2) * 150 }
   }
-  // use case เรียงเป็นคอลัมน์เดียวกลางกรอบ เส้นจาก actor ซ้าย/ขวาจึงไม่ลากผ่านวงรีอื่น
-  // เกิน 7 ชิ้นจึงขึ้นคอลัมน์ใหม่ (โจทย์ใหญ่ นศ. ลากจัดเองได้)
-  const n = run.pieces.filter((p) => !isActor(p.id)).length
-  const perColumn = 7
-  const col = Math.floor(n / perColumn)
-  return { x: BOX.x + BOX.w / 2 + (col % 2 ? 1 : -1) * Math.ceil(col / 2) * 2 * (UC_RX + 20), y: BOX.y + 80 + (n % perColumn) * 62 }
+  // use case หลักเรียงคอลัมน์ซ้ายในกรอบ ส่วน include/extend/ชนิดย่อยเรียงคอลัมน์ขวา
+  // เส้นจาก actor จึงไม่ลากผ่านวงรีอื่น (ลากจัดเองได้เสมอ)
+  const isSupporting = (/** @type {string} */ pid) => ["include", "extend", "gen"].includes(item(pid)?.kind ?? "")
+  const supporting = isSupporting(id)
+  const n = run.pieces.filter((p) => !isActor(p.id) && isSupporting(p.id) === supporting).length
+  return { x: BOX.x + (supporting ? BOX.w - 105 : 115), y: BOX.y + 80 + (n % 7) * 62 + Math.floor(n / 7) * 31 }
 }
 
 /** รูปทรงของชิ้นแบบวงรี ใช้หาจุดที่เส้นชนขอบชิ้น @param {import("../engine/run.js").Piece} p */
@@ -109,16 +121,37 @@ function render() {
           mode === "link"
             ? picked
               ? `เลือกอีกชิ้นเพื่อต่อเส้นจาก "${esc(item(picked)?.text ?? "")}"`
-              : "คลิกชิ้นแรก แล้วคลิกชิ้นที่สองเพื่อต่อเส้น · คลิกที่เส้นเพื่อลบ"
-            : "ลากชิ้นเพื่อย้าย · กด × เพื่อเอาชิ้นออก · คลิกที่เส้นเพื่อลบ"
+              : "คลิกชิ้นแรก แล้วคลิกชิ้นที่สองเพื่อต่อเส้น · คลิกที่เส้นเพื่อเลือกชนิด"
+            : "ลากชิ้นเพื่อย้าย · กด × เพื่อเอาชิ้นออก · คลิกที่เส้นเพื่อเลือกชนิด"
         }</span>
       </div>
+      ${lineToolsHtml()}
       <div id="board"></div>
       ${feedbackHtml()}
     </section>
     ${showPass ? passHtml() : ""}
   `
   renderBoard()
+}
+
+/** แถบเลือกชนิดและทิศของเส้นที่เลือก (เลือกชนิดหลังลาก) */
+function lineToolsHtml() {
+  const l = currentLine()
+  if (!l) return ""
+  const name = (/** @type {string} */ id) => esc(item(id)?.text ?? id)
+  return `<div class="line-tools" role="group" aria-label="ชนิดของเส้นที่เลือก">
+    <span>เส้น ${name(l.from)} → ${name(l.to)}:</span>
+    ${LINE_TYPES.map(([t, label]) => `<button class="btn small" data-line-type="${t}" aria-pressed="${l.line === t}">${label}</button>`).join("")}
+    <button class="btn small" data-flip-line ${l.line === "assoc" ? "disabled" : ""}>กลับทิศลูกศร</button>
+    <button class="btn small" data-delete-line>ลบเส้น</button>
+  </div>`
+}
+
+/** เส้นที่เลือกอยู่บนกระดานตอนนี้ */
+function currentLine() {
+  if (!selectedLine) return undefined
+  const spot = pairSpot(selectedLine.from, selectedLine.to)
+  return run.lines.find((l) => pairSpot(l.from, l.to) === spot)
 }
 
 function renderBoard() {
@@ -130,18 +163,42 @@ function renderBoard() {
 function feedbackHtml() {
   const check = run.lastCheck
   if (!check) return ""
-  if (check.passed) return `<section class="feedback"><h2>ตรวจรอบที่ ${check.checkNo}: ไม่พบจุดผิด</h2></section>`
+  const head = check.passed
+    ? `ตรวจรอบที่ ${check.checkNo}: ไม่พบจุดผิด`
+    : `ตรวจรอบที่ ${check.checkNo}: พบ ${check.mistakes.length} จุดที่ยังไม่ถูก`
+  const suggestions = check.suggestions.length
+    ? `<h3>ข้อแนะนำ (ไม่บังคับ)</h3><ul class="suggestions">${check.suggestions
+        .map((s) => `<li>${esc(suggestionText(s))}</li>`)
+        .join("")}</ul>`
+    : ""
   return `<section class="feedback">
-    <h2>ตรวจรอบที่ ${check.checkNo}: พบ ${check.mistakes.length} จุดที่ยังไม่ถูก</h2>
+    <h2>${head}</h2>
     <ul>${check.mistakes.map((m) => `<li>${esc(message(m))}</li>`).join("")}</ul>
+    ${suggestions}
   </section>`
 }
 
 /** @param {Mistake} m */
 function message(m) {
   const pair = isPairSpot(m.spot)
-  if (m.kind === "missing") return pair ? `ยังไม่มีเส้นระหว่าง ${m.label}` : `ยังไม่มี "${m.label}" บนกระดาน`
-  return pair ? `เส้น ${m.label} ไม่ควรมีใน diagram นี้` : `"${m.label}" ไม่ควรอยู่บน diagram`
+  switch (m.kind) {
+    case "missing":
+      return pair ? `ยังไม่มีเส้นระหว่าง ${m.label}` : `ยังไม่มี "${m.label}" บนกระดาน`
+    case "extra":
+      return pair ? `เส้น ${m.label} ไม่ควรมีใน diagram นี้` : `"${m.label}" ไม่ควรอยู่บน diagram`
+    case "wrong-type":
+      return `เส้น ${m.label} ต่อถูกคู่ แต่ใช้ชนิดเส้นไม่ถูก`
+    case "wrong-direction":
+      return `เส้น ${m.label} ชี้กลับทิศ`
+    case "wrong-place":
+      return pair ? `เส้น ${m.label} ต่อชิ้นที่ไม่ควรต่อกันด้วยเส้นชนิดนี้` : `"${m.label}" อยู่ผิดฝั่งของกรอบระบบ`
+  }
+}
+
+/** @param {Suggestion} s */
+function suggestionText(s) {
+  if (s.kind === "actor-to-extension") return `actor ควรต่อกับ use case หลัก ไม่ใช่ส่วนที่ extend โดยตรง: ${s.label}`
+  return isPairSpot(s.spot) ? `อาจเพิ่มเส้นระหว่าง ${s.label}` : `อาจเพิ่ม "${s.label}"`
 }
 
 function passHtml() {
@@ -157,6 +214,7 @@ function passHtml() {
 /** @param {Set<string>} wrong @param {Set<string>} wrongPairs */
 function boardSvg(wrong, wrongPairs) {
   const svg = el("svg", { class: "board", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "กระดาน use case diagram" })
+  svg.append(arrowDefs())
   svg.append(
     el("rect", { class: "boundary", x: BOX.x, y: BOX.y, width: BOX.w, height: BOX.h, rx: 4 }),
     text(run.scenario.system, { class: "boundary-label", x: BOX.x + 12, y: BOX.y + 22 }),
@@ -173,15 +231,40 @@ function boardSvg(wrong, wrongPairs) {
     const pa = edgePoint(oa, ob.cx, ob.cy)
     const pb = edgePoint(ob, oa.cx, oa.cy)
     const coords = { x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y }
-    g.append(el("line", { class: `line ${wrongPairs.has(spot) ? "wrong" : ""}`, ...coords }))
+    const selected = selectedLine !== null && pairSpot(selectedLine.from, selectedLine.to) === spot
+    g.append(
+      el("line", {
+        class: `line ${l.line} ${wrongPairs.has(spot) ? "wrong" : ""} ${selected ? "selected" : ""}`,
+        ...coords,
+        ...(l.line === "assoc" ? {} : { "marker-end": `url(#arrow-${l.line === "gen" ? "gen" : "open"})` }),
+      }),
+    )
+    if (l.line === "include" || l.line === "extend") {
+      const label = text(`«${l.line}»`, { class: "stereotype", x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 - 6, "text-anchor": "middle" })
+      g.append(label)
+    }
     const hit = el("line", { class: "line-hit", ...coords })
-    hit.append(el("title", {}, "คลิกเพื่อลบเส้น"))
-    hit.addEventListener("click", () => dispatch({ type: "disconnect", from: l.from, to: l.to }))
+    hit.append(el("title", {}, "คลิกเพื่อเลือกชนิดของเส้น"))
+    hit.addEventListener("click", () => {
+      selectedLine = { from: l.from, to: l.to }
+      render()
+    })
     g.append(hit)
     svg.append(g)
   }
   for (const p of run.pieces) svg.append(pieceSvg(p, wrong.has(p.id)))
   return svg
+}
+
+/** หัวลูกศร: เปิด (include/extend) และสามเหลี่ยมโปร่ง (Generalization) */
+function arrowDefs() {
+  const defs = el("defs", {})
+  const open = el("marker", { id: "arrow-open", viewBox: "0 0 12 12", refX: 11, refY: 6, markerWidth: 12, markerHeight: 12, orient: "auto-start-reverse", markerUnits: "userSpaceOnUse" })
+  open.append(el("path", { class: "arrow-open", d: "M1 1 L11 6 L1 11" }))
+  const gen = el("marker", { id: "arrow-gen", viewBox: "0 0 16 16", refX: 15, refY: 8, markerWidth: 16, markerHeight: 16, orient: "auto-start-reverse", markerUnits: "userSpaceOnUse" })
+  gen.append(el("path", { class: "arrow-gen", d: "M1 1 L15 8 L1 15 Z" }))
+  defs.append(open, gen)
+  return defs
 }
 
 /** @param {import("../engine/run.js").Piece} p @param {boolean} wrong */
@@ -257,6 +340,7 @@ function linkClick(id) {
   }
   const from = picked
   picked = null
+  selectedLine = { from, to: id } // เส้นใหม่เป็นเส้นธรรมดา แล้วเลือกชนิดต่อได้ทันที
   dispatch({ type: "connect", from, to: id, line: "assoc" })
 }
 
@@ -271,7 +355,20 @@ app.addEventListener("click", (e) => {
   if (modeBtn instanceof HTMLElement) {
     mode = modeBtn.dataset.mode === "link" ? "link" : "move"
     picked = null
+    selectedLine = null
     return render()
+  }
+  const line = currentLine()
+  const typeBtn = t.closest("[data-line-type]")
+  if (line && typeBtn instanceof HTMLElement)
+    return dispatch({ type: "set-line", from: line.from, to: line.to, line: /** @type {LineType} */ (typeBtn.dataset.lineType) })
+  if (line && t.closest("[data-flip-line]")) {
+    selectedLine = { from: line.to, to: line.from }
+    return dispatch({ type: "set-line", from: line.to, to: line.from, line: line.line })
+  }
+  if (line && t.closest("[data-delete-line]")) {
+    selectedLine = null
+    return dispatch({ type: "disconnect", from: line.from, to: line.to })
   }
   if (t.closest("[data-check]")) return dispatch({ type: "check" })
   if (t.closest("[data-close-pass]")) {

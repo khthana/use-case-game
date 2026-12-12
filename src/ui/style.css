@@ -85,7 +85,16 @@ svg.board {
 .remove circle { fill: var(--paper); stroke: var(--muted); }
 .remove text { font-size: 12px; fill: var(--muted); pointer-events: none; }
 .line { stroke: var(--ink); stroke-width: 2; }
+.line.include, .line.extend { stroke-dasharray: 7 5; }
 .line.wrong { stroke: var(--red); stroke-dasharray: 6 4; }
+.arrow-open { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.arrow-gen { fill: #fff; stroke: var(--ink); stroke-width: 1.6; }
+.stereotype { font-size: 12px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.line.selected { stroke: var(--teal); stroke-width: 3; }
+.line-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 14px; }
+.btn.small { padding: 3px 8px; font-size: 13px; }
+.feedback h3 { font-size: 14px; font-weight: 500; margin: 10px 0 4px; }
+.suggestions { color: var(--muted); }
 .line-hit { stroke: transparent; stroke-width: 14; cursor: pointer; }
 .feedback {
   background: var(--paper);
