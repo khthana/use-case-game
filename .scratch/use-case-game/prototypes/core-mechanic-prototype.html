@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use Case Game Prototype</title>
+<meta name="claude:search" content="A throwaway prototype of a classroom game for learning use case diagrams, with three switchable core-loop variants: reverse-engineering a mock clinic booking website, sorting candidate cards into bins, and assembling a use case diagram with automatic rule checks. Thai-language UI, teaching-tool look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* PROTOTYPE — throwaway. Question: which core loop should the use-case game use?
+   VOICE: classroom worksheet, calm and clear
+   IDEA: a lab worksheet beside the thing being studied
+   PICTURE: each variant's playfield is the picture
+   COLOUR/TYPE: white paper, deep teal ink accent, amber warn, red error; IBM Plex Sans Thai
+   LAYOUT: title strip, playfield left, feedback right; stacks under 800px */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#11161a);--card:light-dark(#fff,#1a2127);--ink:light-dark(#1c2329,#e6ebef);--mute:light-dark(#5d6a73,#9aa8b2);--line:light-dark(#d9dfe3,#2d3840);--ac:light-dark(#0f6e66,#4fd1c0);--acbg:light-dark(#e3f4f1,#123532);--ok:light-dark(#18794e,#5fd39a);--okbg:light-dark(#e6f6ec,#12301f);--warn:light-dark(#9a5b00,#f0b45a);--warnbg:light-dark(#fff4dd,#33270f);--bad:light-dark(#b42318,#ff8a80);--badbg:light-dark(#fdecea,#3a1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{padding:20px max(4vw,16px) 8px}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 4px}
+h2{font-size:20px;margin:0 0 6px}h3{font-size:16px;margin:14px 0 6px}
+.sub{color:var(--mute);margin:0;max-width:75ch}
+.wrap{padding:8px max(4vw,16px);display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.scen{font-size:15px;background:var(--acbg);border-radius:8px;padding:10px 14px;margin:0 0 12px}
+button,select{font:inherit;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,.hot:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+button.pri{background:var(--ac);color:var(--card);border-color:var(--ac);font-weight:600}
+.fb{border-radius:8px;padding:8px 12px;margin:6px 0;font-size:15px}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.warn{background:var(--warnbg);color:var(--warn)}.fb.bad{background:var(--badbg);color:var(--bad)}
+.fb b{color:inherit}.tag{font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-inline-end:6px}
+.muted{color:var(--mute);font-size:14px}
+/* Variant A: mock site */
+.site{border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.site .bar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:#2b6f8f;color:#fff;flex-wrap:wrap}
+.site .brand{font-weight:700}.site .body{padding:14px;display:grid;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hot{position:relative;cursor:pointer;border:2px dashed transparent;border-radius:8px}
+.hot:hover{border-color:var(--ac)}.hot.done{border-color:var(--ok);border-style:solid}
+.hot.done::after{content:"✓";position:absolute;top:-10px;right:-8px;background:var(--ok);color:var(--card);border-radius:50%;width:20px;height:20px;font-size:13px;display:grid;place-items:center}
+.fake{background:light-dark(#eef3f6,#24303a);border-radius:6px;padding:8px 12px;display:inline-block}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.slots span{background:light-dark(#e8f1e8,#1d3324);border-radius:4px;text-align:center;font-size:13px;padding:4px}.slots span.x{background:light-dark(#eee,#2a2a2a);color:var(--mute);text-decoration:line-through}
+.sect{border:1px solid var(--line);border-radius:8px;padding:10px}
+.sect h4{margin:0 0 8px;font-size:15px}
+.q{border:2px solid var(--ac);border-radius:10px;padding:12px;margin-bottom:12px}
+.q .opts{display:grid;gap:6px;margin-top:8px}.q .opts button{text-align:start}
+.found li{margin:4px 0}
+/* Variant B: cards */
+.deck{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:grab;box-shadow:0 1px 2px #0001;font-size:15px}
+.card.sel{outline:3px solid var(--ac)}
+.bins{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.bin{border:2px dashed var(--line);border-radius:10px;padding:8px;min-height:110px}
+.bin.over{border-color:var(--ac);background:var(--acbg)}
+.bin .t{font-weight:700;font-size:14px}.bin .d{font-size:12px;color:var(--mute);margin-bottom:6px}
+.bin .card{cursor:default;font-size:13px;padding:4px 8px;margin:3px 0;display:block}
+.bin .card.ok{border-color:var(--ok)}.bin .card.bad{border-color:var(--bad);text-decoration:line-through}
+/* Variant C: diagram */
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.pal button{font-size:13px;min-height:34px;padding:3px 8px}
+.pal button.actor{font-weight:600}.pal button[disabled]{opacity:.4}
+.canvas{border:1px solid var(--line);border-radius:10px;background:var(--card);touch-action:none}
+.canvas svg{display:block;width:100%;height:auto}
+svg text{font-family:"IBM Plex Sans Thai",sans-serif;fill:var(--ink);font-size:15px}
+.node{cursor:move}.node.pick ellipse,.node.pick circle{stroke:var(--ac);stroke-width:3}
+.edge{cursor:pointer}.edge:hover line{stroke:var(--bad)}
+.relbar{display:none;gap:6px;flex-wrap:wrap;align-items:center;background:var(--acbg);border-radius:8px;padding:8px;margin-bottom:8px}.relbar.on{display:flex}
+/* switcher (prototype chrome, not part of design) */
+.sw{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#111;color:#fff;border-radius:999px;padding:6px 8px;box-shadow:0 6px 24px #0005;z-index:9;max-width:calc(100vw - 16px)}
+.sw button{background:#333;color:#fff;border:0;border-radius:50%;width:40px;height:40px;padding:0;font-size:18px}
+.sw span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ต้นแบบเกมฝึก Use Case — เลือกกลไกหลัก</h1>
+  <p class="sub">ต้นแบบหยาบ 3 แบบ ใช้โจทย์เดียวกัน (คลินิกสุขใจ — สมมติ) สลับด้วยแถบด้านล่างหรือปุ่ม ← → แต่ละแบบให้ feedback ตามกฎ R1–R15 จากงานวิจัย</p>
+</header>
+<main id="app"></main>
+<nav class="sw" aria-label="สลับต้นแบบ"><button id="prev" aria-label="แบบก่อนหน้า">‹</button><span id="swl"></span><button id="next" aria-label="แบบถัดไป">›</button></nav>
+
+<script>
+{
+const SCEN=`<b>โจทย์: ระบบนัดหมาย "คลินิกสุขใจ"</b><br>ผู้ป่วยจองนัดหมายแพทย์ผ่านเว็บโดยเลือกแพทย์และช่วงเวลา ระบบจะตรวจสอบว่า slot ว่างหรือไม่ แล้วบันทึกนัดลงฐานข้อมูล ผู้ป่วยยกเลิกนัดของตนได้ ระหว่างจอง หากผู้ป่วยต้องการล่ามแปลภาษา สามารถขอล่ามเพิ่มได้ เมื่อถึงวันนัด แพทย์ตรวจร่างกายผู้ป่วยแล้วบันทึกผลวินิจฉัยลงระบบ ผู้ป่วยชำระค่ารักษาผ่านเว็บด้วยบัตรเครดิตหรือ QR ซึ่งระบบส่งต่อให้ Payment Gateway ภายนอก ทั้งการจองและการชำระเงิน ระบบต้องยืนยันตัวตนผู้ป่วยทุกครั้ง`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=document.getElementById('app');
+
+/* ---------- shared answer key ---------- */
+const ITEMS=[
+ {id:'pt',t:'ผู้ป่วย',k:'actor',why:'บทบาทผู้ใช้ที่อยู่นอกระบบ (R7, R8)'},
+ {id:'dr',t:'แพทย์',k:'actor',why:'บทบาทผู้ใช้ที่อยู่นอกระบบ (R7, R8)'},
+ {id:'pg',t:'Payment Gateway',k:'actor',why:'ระบบภายนอกที่ระบบเราติดต่อด้วย นับเป็น actor ได้ (R7)'},
+ {id:'sys',t:'ระบบคลินิกสุขใจ',k:'not',why:'ตัวระบบเองไม่ใช่ actor — actor ต้องอยู่นอกระบบ ระบบคือกรอบสี่เหลี่ยม (R7)'},
+ {id:'book',t:'จองนัดหมาย',k:'uc',why:'ผ่าน boss test: "วันนี้จองนัดได้ 20 ครั้ง" มีคุณค่า และทำจบในครั้งเดียว (R2, R3)'},
+ {id:'cancel',t:'ยกเลิกนัดหมาย',k:'uc',why:'เป้าหมายจริงของผู้ป่วย มีกฎของตัวเอง ไม่ใช่แค่ "ลบข้อมูล" (R10)'},
+ {id:'diag',t:'บันทึกผลวินิจฉัย',k:'uc',why:'แพทย์ทำผ่านระบบ ได้ผลลัพธ์มีคุณค่า (R3, R6)'},
+ {id:'pay',t:'ชำระค่ารักษา',k:'uc',why:'เป้าหมายของผู้ป่วย ทำจบในครั้งเดียว (R2)'},
+ {id:'auth',t:'ยืนยันตัวตน',k:'include',why:'ต้องเกิดทุกครั้งทั้งตอนจองและตอนชำระ = ส่วนบังคับที่ใช้ร่วม (R11) แต่ไม่ใช่เป้าหมายเดี่ยว — "วันนี้ยืนยันตัวตน 20 ครั้ง" หัวหน้าไม่ปลื้ม (R3)'},
+ {id:'interp',t:'ขอล่าม',k:'extend',why:'เกิดเฉพาะเมื่อผู้ป่วยต้องการ แทรกเข้าไปในการจอง และการจองยังสมบูรณ์ได้โดยไม่มีมัน (R12)'},
+ {id:'card',t:'ชำระด้วยบัตรเครดิต',k:'gen',why:'เป็น "ชนิดหนึ่งของ" การชำระค่ารักษา (R14)'},
+ {id:'qr',t:'ชำระด้วย QR',k:'gen',why:'เป็น "ชนิดหนึ่งของ" การชำระค่ารักษา (R14)'},
+ {id:'slot',t:'ตรวจสอบ slot ว่าง',k:'not',why:'เป็นขั้นตอนภายในของ "จองนัดหมาย" — ถาม "ทำไม?" ได้คำตอบว่า "เพื่อจองนัด" (R5) และไม่ต้องแตกเป็น «include» เพราะไม่มี use case อื่นใช้ร่วม (R11)'},
+ {id:'db',t:'บันทึกนัดลงฐานข้อมูล',k:'not',why:'งานภายในระบบ ผู้ใช้ไม่ได้มีเป้าหมายนี้ (R5)'},
+ {id:'btn',t:'กดปุ่มยืนยันการจอง',k:'not',why:'การกดปุ่มคือรายละเอียด UI ไม่ใช่เป้าหมาย (R4)'},
+ {id:'exam',t:'ตรวจร่างกายผู้ป่วย',k:'offline',why:'แพทย์ทำกับผู้ป่วยโดยตรง ไม่ได้ทำผ่านระบบ (R6)'}
+];
+const IT=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const KEY={
+ assoc:[['pt','book'],['pt','cancel'],['pt','pay'],['dr','diag'],['pg','pay']],
+ include:[['book','auth'],['pay','auth']],
+ extend:[['interp','book']],
+ gen:[['card','pay'],['qr','pay']]
+};
+const OPTIONAL=new Set(['auth','card','qr']); // accepted alternatives exist (R3 Login omitted, R14 flat list)
+
+/* ================= Variant A: reverse-engineer a mock site ================= */
+const HOTS={
+ login:{label:'ปุ่ม "เข้าสู่ระบบ"',q:'ผู้ป่วยกดเข้าสู่ระบบ "เพื่ออะไร"?',opts:[
+   ['เพื่อเข้าสู่ระบบ',0,'วนกลับที่เดิม — ถาม "ทำไม?" ต่ออีกชั้น (R3: "วันนี้ login 20 ครั้ง" ไม่มีคุณค่า)'],
+   ['เพื่อให้ระบบรู้ว่าใครจอง/ใครจ่าย → ยืนยันตัวตน',1,'ถูก: เป็นส่วนที่ต้องเกิดในหลาย use case'],
+   ['เพื่อดูหน้าแรกของเว็บ',0,'ไม่ใช่เป้าหมายของผู้ใช้ — เป็นการนำทางในหน้าจอ (R4)']],
+  get:'auth',rel:{q:'"ยืนยันตัวตน" สัมพันธ์กับ "จองนัดหมาย" แบบไหน?',ans:'include',why:{include:'ถูก: ต้องเกิดทุกครั้งที่จอง ลูกศรชี้จาก จองนัดหมาย → ยืนยันตัวตน (R11)',extend:'ไม่ใช่: extend ใช้กับส่วนเสริมที่เกิดบางครั้ง แต่ยืนยันตัวตนต้องเกิดทุกครั้ง (R11, R12)',gen:'ไม่ใช่: ยืนยันตัวตนไม่ได้เป็น "ชนิดหนึ่งของ" การจอง (R14)',none:'มีความสัมพันธ์: จองไม่สำเร็จถ้าไม่ยืนยันตัวตน'}}},
+ doctor:{label:'ช่องเลือกแพทย์',q:'ผู้ป่วยเลือกแพทย์ "เพื่ออะไร"?',opts:[
+   ['เลือกแพทย์',0,'นี่เป็นแค่ขั้นตอนย่อย — ถาม "ทำไม?" อีกครั้ง (R5)'],
+   ['เพื่อจองนัดหมาย',1,'ถูก: เป้าหมายจริงคือจองนัดหมาย'],
+   ['เพื่อดูรายชื่อแพทย์',0,'เป็นการดูหน้าจอ ยังไม่ใช่เป้าหมายที่จบในตัว (R3)']],get:'book'},
+ slots:{label:'ตารางช่วงเวลาว่าง',q:'ระบบแสดง slot ว่าง "เพื่ออะไร"?',opts:[
+   ['ระบบตรวจสอบ slot ว่าง',0,'งานภายในระบบ ไม่ใช่ use case (R5)'],
+   ['เพื่อให้ผู้ป่วยจองนัดหมายได้',1,'ถูก: และสังเกตว่าเป็น use case เดิม — UI หลายชิ้นรวมเป็น use case เดียว'],
+   ['เพื่อแสดงตาราง',0,'รายละเอียด UI (R4)']],get:'book'},
+ interp:{label:'ช่อง "ต้องการล่าม"',q:'ผู้ป่วยติ๊ก "ต้องการล่าม" เพื่ออะไร?',opts:[
+   ['เพื่อติ๊กช่อง',0,'รายละเอียด UI (R4)'],
+   ['เพื่อขอล่ามแปลภาษา',1,'ถูก: เป็นพฤติกรรมเพิ่มเติม'],
+   ['เพื่อบันทึกลงฐานข้อมูล',0,'งานภายในระบบ (R5)']],
+  get:'interp',rel:{q:'"ขอล่าม" สัมพันธ์กับ "จองนัดหมาย" แบบไหน?',ans:'extend',why:{extend:'ถูก: เกิดบางครั้งตามเงื่อนไข ลูกศรชี้จาก ขอล่าม → จองนัดหมาย (R12)',include:'ไม่ใช่: ไม่ได้เกิดทุกครั้ง การจองสมบูรณ์ได้โดยไม่ขอล่าม (R11)',gen:'ไม่ใช่: ขอล่ามไม่ใช่ "ชนิดหนึ่งของ" การจอง (R14)',none:'มีความสัมพันธ์: มันแทรกอยู่ในการจอง'}}},
+ confirm:{label:'ปุ่ม "ยืนยันการจอง"',q:'ผู้ป่วยกดยืนยัน "เพื่ออะไร"?',opts:[
+   ['กดปุ่มยืนยัน',0,'รายละเอียด UI (R4)'],['เพื่อจองนัดหมาย',1,'ถูก: use case เดิมอีกครั้ง'],['เพื่อบันทึกนัดลงฐานข้อมูล',0,'งานภายในระบบ (R5)']],get:'book'},
+ cancel:{label:'ลิงก์ "ยกเลิก"',q:'ผู้ป่วยกดยกเลิก "เพื่ออะไร"?',opts:[
+   ['เพื่อลบข้อมูลนัด',0,'มุมมองของฐานข้อมูล ไม่ใช่เป้าหมายผู้ใช้ (R5, R10)'],['เพื่อยกเลิกนัดหมาย',1,'ถูก: เป้าหมายจริงของผู้ป่วย'],['เพื่อกดลิงก์',0,'รายละเอียด UI (R4)']],get:'cancel'},
+ pay:{label:'ปุ่มชำระด้วยบัตร / QR',q:'ผู้ป่วยเลือกวิธีชำระ "เพื่ออะไร"?',opts:[
+   ['เพื่อเลือกวิธีชำระ',0,'ยังเป็นขั้นตอนย่อย ถาม "ทำไม?" อีกครั้ง (R5)'],['เพื่อชำระค่ารักษา',1,'ถูก'],['เพื่อส่งข้อมูลให้ธนาคาร',0,'งานภายในระบบ (R5)']],
+  get:'pay',rel:{q:'"ชำระด้วยบัตร" และ "ชำระด้วย QR" สัมพันธ์กับ "ชำระค่ารักษา" แบบไหน?',ans:'gen',why:{gen:'ถูก: เป็น "ชนิดหนึ่งของ" การชำระ ลูกศรหัวสามเหลี่ยมชี้จากลูก → แม่ (R14)',include:'ไม่ใช่: ไม่ได้เกิดทั้งสองแบบทุกครั้ง แต่เลือกแบบใดแบบหนึ่ง',extend:'ไม่ใช่: ไม่ใช่ส่วนเสริม แต่เป็นวิธีทำที่ต่างกัน (R14)',none:'มีความสัมพันธ์: เป็นวิธีการชำระที่ต่างกัน'}}},
+ diag:{label:'ฟอร์ม "บันทึกผลวินิจฉัย" (แพทย์)',q:'แพทย์กรอกฟอร์มนี้ "เพื่ออะไร"?',opts:[
+   ['เพื่อกรอกฟอร์ม',0,'รายละเอียด UI (R4)'],['เพื่อบันทึกผลวินิจฉัยของผู้ป่วย',1,'ถูก: actor คือแพทย์'],['เพื่อตรวจร่างกาย',0,'การตรวจร่างกายทำนอกระบบ (R6)']],get:'diag'}
+};
+let A={done:{},found:new Set(),rels:[],cur:null,step:0,log:[]};
+function viewA(){
+ const h=k=>`class="hot ${A.done[k]?'done':''}" data-h="${k}" tabindex="0" role="button" aria-label="${esc(HOTS[k].label)}"`;
+ app.innerHTML=`<div class="wrap">
+ <section>
+  <p class="muted">ภารกิจ: นี่คือเว็บจริงของคลินิก (สมมติ) — คลิกส่วนต่าง ๆ ที่มีกรอบประ แล้วถาม "ผู้ใช้ทำสิ่งนี้เพื่ออะไร?" จนได้ use case</p>
+  <div class="site">
+   <div class="bar"><span class="brand">คลินิกสุขใจ · นัดหมายออนไลน์</span><span ${h('login')}><span class="fake" style="background:#fff;color:#2b6f8f">เข้าสู่ระบบ</span></span></div>
+   <div class="body">
+    <div class="sect"><h4>จองนัดหมาย</h4>
+     <div class="row"><span ${h('doctor')}><span class="fake">แพทย์: พญ.อายุรกรรม ▾</span></span></div>
+     <div ${h('slots')} style="margin-top:8px"><div class="slots"><span>09:00</span><span class="x">09:30</span><span>10:00</span><span>10:30</span><span class="x">13:00</span><span>13:30</span><span>14:00</span><span class="x">14:30</span></div></div>
+     <div class="row" style="margin-top:8px"><span ${h('interp')}><span class="fake">☐ ต้องการล่ามแปลภาษา</span></span><span ${h('confirm')}><span class="fake" style="background:#2b6f8f;color:#fff">ยืนยันการจอง</span></span></div>
+    </div>
+    <div class="sect"><h4>นัดของฉัน</h4><div class="row"><span>12 ม.ค. 10:00 · อายุรกรรม</span><span ${h('cancel')}><span class="fake">ยกเลิก</span></span></div></div>
+    <div class="sect"><h4>ค่ารักษาค้างชำระ 850 บาท</h4><span ${h('pay')}><span class="row"><span class="fake">บัตรเครดิต</span><span class="fake">QR พร้อมเพย์</span></span></span></div>
+    <div class="sect"><h4>สำหรับแพทย์</h4><div ${h('diag')}><span class="fake">ผลวินิจฉัย: ____________ [บันทึก]</span></div></div>
+   </div>
+  </div>
+ </section>
+ <aside class="panel" aria-live="polite">${qA()}
+  <h3>Use case ที่แกะได้ (${A.found.size}/7)</h3>
+  <ul class="found">${[...A.found].map(id=>`<li><b>${esc(IT[id].t)}</b> <span class="muted">${({include:'(ส่วนบังคับ «include»)',extend:'(ส่วนเสริม «extend»)',gen:'(ชนิดย่อย)'})[IT[id].k]||''}</span></li>`).join('')||'<li class="muted">ยังไม่มี</li>'}</ul>
+  ${A.rels.length?`<h3>ความสัมพันธ์</h3><ul class="found">${A.rels.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:''}
+  <h3>บันทึก feedback</h3>${A.log.slice(-4).reverse().join('')||'<p class="muted">คลิกส่วนใดก็ได้ในเว็บเพื่อเริ่ม</p>'}
+ </aside></div>`;
+}
+function qA(){
+ if(!A.cur)return '';
+ const H=HOTS[A.cur];
+ if(A.step===0)return `<div class="q"><b>${esc(H.label)}</b><div>${esc(H.q)}</div><div class="opts">${H.opts.map((o,i)=>`<button data-o="${i}">${esc(o[0])}</button>`).join('')}</div></div>`;
+ return `<div class="q"><b>ความสัมพันธ์</b><div>${esc(H.rel.q)}</div><div class="opts">${[['include','«include» ส่วนบังคับ'],['extend','«extend» ส่วนเสริมตามเงื่อนไข'],['gen','generalization ชนิดหนึ่งของ'],['none','ไม่เกี่ยวกัน']].map(([k,l])=>`<button data-r="${k}">${l}</button>`).join('')}</div></div>`;
+}
+function clickA(e){
+ const hot=e.target.closest('[data-h]');
+ if(hot){A.cur=hot.dataset.h;A.step=0;return viewA();}
+ const o=e.target.closest('[data-o]');
+ if(o){const H=HOTS[A.cur],op=H.opts[+o.dataset.o];
+  A.log.push(`<div class="fb ${op[1]?'ok':'bad'}">${esc(op[2])}</div>`);
+  if(op[1]){A.found.add(H.get);if(H.get==='pay'){A.found.add('card');A.found.add('qr');}
+   if(H.rel){A.step=1;}else{A.done[A.cur]=1;A.cur=null;}}
+  return viewA();}
+ const r=e.target.closest('[data-r]');
+ if(r){const H=HOTS[A.cur],ok=r.dataset.r===H.rel.ans;
+  A.log.push(`<div class="fb ${ok?'ok':'bad'}">${esc(H.rel.why[r.dataset.r])}</div>`);
+  if(ok){A.rels.push({include:'จองนัดหมาย —«include»→ ยืนยันตัวตน',extend:'ขอล่าม —«extend»→ จองนัดหมาย',gen:'ชำระด้วยบัตร / QR —▷ ชำระค่ารักษา'}[H.rel.ans]);A.done[A.cur]=1;A.cur=null;}
+  return viewA();}
+}
+
+/* ================= Variant B: sort candidate cards ================= */
+const BINS=[['actor','Actor','บทบาท/ระบบภายนอก'],['uc','Use Case','เป้าหมายของ actor ที่ทำจบในครั้งเดียว'],['include','ส่วนบังคับที่ใช้ร่วม','«include» เกิดทุกครั้งในหลาย use case'],['extend','ส่วนเสริมตามเงื่อนไข','«extend» เกิดบางครั้ง'],['gen','วิธีย่อยแบบหนึ่ง','generalization "ชนิดหนึ่งของ"'],['not','ไม่ใช่ (ขั้นตอนย่อย / งานในระบบ / UI)','ไม่ต้องวาดในแผนภาพ'],['offline','งานนอกระบบ','ทำในโลกจริง ไม่ผ่านระบบ']];
+let B={left:[],placed:{},sel:null,log:[]};
+function initB(){const ids=ITEMS.map(i=>i.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}B={left:ids,placed:{},sel:null,log:[]};}
+function viewB(){
+ const right=Object.entries(B.placed).filter(([id,b])=>IT[id].k===b).length,tot=Object.keys(B.placed).length;
+ app.innerHTML=`<div class="wrap">
+ <section><div class="scen">${SCEN}</div>
+  <p class="muted">ภารกิจ: คลิกการ์ด แล้วคลิกกล่องที่ใช่ (หรือลากวาง) — ทุกการวางได้ feedback ทันที</p>
+  <div class="deck">${B.left.map(id=>`<span class="card ${B.sel===id?'sel':''}" draggable="true" data-c="${id}" tabindex="0" role="button">${esc(IT[id].t)}</span>`).join('')||'<span class="muted">วางครบแล้ว 🎉</span>'}</div>
+  <div class="bins">${BINS.map(([k,t,d])=>`<div class="bin" data-b="${k}"><div class="t">${esc(t)}</div><div class="d">${esc(d)}</div>${Object.entries(B.placed).filter(([,b])=>b===k).map(([id])=>`<span class="card ${IT[id].k===k?'ok':'bad'}">${esc(IT[id].t)}</span>`).join('')}</div>`).join('')}</div>
+ </section>
+ <aside class="panel" aria-live="polite"><h2>คะแนน ${right}/${tot} <span class="muted">(ทั้งหมด ${ITEMS.length} ใบ)</span></h2>
+  ${B.log.slice(-6).reverse().join('')||'<p class="muted">เลือกการ์ดใบแรก</p>'}
+  <p><button id="resetB">สับไพ่ใหม่</button></p></aside></div>`;
+}
+function placeB(id,bin){
+ if(!B.left.includes(id))return;
+ B.left=B.left.filter(x=>x!==id);B.placed[id]=bin;B.sel=null;const it=IT[id],ok=it.k===bin;
+ const name=BINS.find(b=>b[0]===it.k)[1];
+ B.log.push(`<div class="fb ${ok?'ok':'bad'}"><b>${esc(it.t)}</b> — ${ok?'ถูก':'ควรอยู่ใน "'+esc(name)+'"'}: ${esc(it.why)}</div>`);
+ viewB();
+}
+function clickB(e){
+ if(e.target.id==='resetB'){initB();return viewB();}
+ const c=e.target.closest('.deck [data-c]');if(c){B.sel=c.dataset.c;return viewB();}
+ const b=e.target.closest('[data-b]');if(b&&B.sel)placeB(B.sel,b.dataset.b);
+}
+
+/* ================= Variant C: assemble the diagram ================= */
+const W=900,H=520,BX={x:200,y:20,w:520,h:480};
+let C={nodes:[],edges:[],mode:'move',pick:null,pend:null,res:''};
+function viewC(){
+ const placed=new Set(C.nodes.map(n=>n.id));
+ const actorCands=['pt','dr','pg','sys'],ucCands=ITEMS.filter(i=>!actorCands.includes(i.id)).map(i=>i.id);
+ app.innerHTML=`<div class="wrap">
+ <section><div class="scen">${SCEN}</div>
+  <div class="muted">เพิ่ม Actor:</div><div class="pal">${actorCands.map(id=>`<button class="actor" data-add="${id}" data-kind="actor" ${placed.has(id)?'disabled':''}>${esc(IT[id].t)}</button>`).join('')}</div>
+  <div class="muted">เพิ่ม Use case:</div><div class="pal">${ucCands.map(id=>`<button data-add="${id}" data-kind="uc" ${placed.has(id)?'disabled':''}>${esc(IT[id].t)}</button>`).join('')}</div>
+  <div class="tools"><button id="mMove" class="${C.mode==='move'?'pri':''}">ย้าย</button><button id="mLink" class="${C.mode==='link'?'pri':''}">ลากเส้นเชื่อม</button><button id="chk" class="pri">ตรวจคำตอบ</button><button id="clrC">ล้าง</button><span class="muted">คลิกเส้นเพื่อลบ · ดับเบิลคลิกรูปเพื่อลบ</span></div>
+  <div class="relbar ${C.pend?'on':''}">${C.pend?`<span>จาก <b>${esc(IT[C.pend[0]].t)}</b> → ไป <b>${esc(IT[C.pend[1]].t)}</b> :</span><button data-rel="assoc">เส้นธรรมดา</button><button data-rel="include">«include»</button><button data-rel="extend">«extend»</button><button data-rel="gen">generalization ▷</button><button data-rel="x">ยกเลิก</button>`:''}</div>
+  <div class="canvas"><svg id="svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="พื้นที่วาด use case diagram">
+   <defs><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="currentColor" stroke-width="1.5"/></marker>
+   <marker id="tri" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/></marker></defs>
+   <rect x="${BX.x}" y="${BX.y}" width="${BX.w}" height="${BX.h}" fill="none" stroke="var(--mute)" stroke-width="1.5" rx="6"/>
+   <text x="${BX.x+10}" y="${BX.y+20}" style="font-weight:700">ระบบนัดหมายคลินิกสุขใจ</text>
+   ${C.edges.map((e,i)=>edgeSvg(e,i)).join('')}
+   ${C.nodes.map(nodeSvg).join('')}
+  </svg></div>
+ </section>
+ <aside class="panel" aria-live="polite"><h2>ผลการตรวจ</h2>${C.res||'<p class="muted">วางรูป ลากเส้น แล้วกด "ตรวจคำตอบ" — ระบบตรวจกฎแข็ง (HARD) จาก UML และเทียบกับเฉลย</p>'}</aside></div>`;
+ bindSvg();
+}
+const N=id=>C.nodes.find(n=>n.id===id);
+function nodeSvg(n){
+ const t=esc(IT[n.id].t),pk=C.pick===n.id?'pick':'';
+ if(n.kind==='actor')return `<g class="node ${pk}" data-n="${n.id}" transform="translate(${n.x},${n.y})" style="color:var(--ink)"><circle cx="0" cy="-26" r="9" fill="var(--card)" stroke="currentColor" stroke-width="1.6"/><path d="M0,-17 V6 M-14,-8 H14 M0,6 L-11,24 M0,6 L11,24" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="-40" y="-40" width="80" height="80" fill="transparent"/><text y="42" text-anchor="middle">${t}</text></g>`;
+ const rx=Math.max(62,IT[n.id].t.length*7);
+ return `<g class="node ${pk}" data-n="${n.id}" transform="translate(${n.x},${n.y})"><ellipse rx="${rx}" ry="22" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/><text text-anchor="middle" dy="5">${t}</text></g>`;
+}
+function rim(n,tx,ty){const dx=tx-n.x,dy=ty-n.y,d=Math.hypot(dx,dy)||1;
+ if(n.kind==='actor'){return [n.x+dx/d*34,n.y+dy/d*34];}
+ const rx=Math.max(62,IT[n.id].t.length*7),ry=22,k=1/Math.sqrt((dx/rx)**2+(dy/ry)**2);return [n.x+dx*k,n.y+dy*k];}
+function edgeSvg(e,i){
+ const a=N(e.f),b=N(e.t);if(!a||!b)return '';
+ const [x1,y1]=rim(a,b.x,b.y),[x2,y2]=rim(b,a.x,a.y);
+ const dash=e.r==='include'||e.r==='extend'?'stroke-dasharray="6 4"':'';
+ const mk=e.r==='gen'?'marker-end="url(#tri)"':(e.r==='assoc'?'':'marker-end="url(#open)"');
+ const lab=e.r==='include'?'«include»':e.r==='extend'?'«extend»':'';
+ return `<g class="edge" data-e="${i}" style="color:var(--ink)"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="1.5" ${dash} ${mk}/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="12"/>${lab?`<text x="${(x1+x2)/2}" y="${(y1+y2)/2-6}" text-anchor="middle" style="font-size:12px;fill:var(--ac)">${lab}</text>`:''}</g>`;
+}
+function svgPt(ev){const s=document.getElementById('svg'),p=s.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(s.getScreenCTM().inverse());}
+function bindSvg(){
+ const s=document.getElementById('svg');let drag=null;
+ s.addEventListener('pointerdown',ev=>{const g=ev.target.closest('[data-n]');if(!g)return;
+  const id=g.dataset.n;
+  if(C.mode==='link'){if(!C.pick){C.pick=id;}else if(C.pick!==id){C.pend=[C.pick,id];C.pick=null;}viewC();return;}
+  const n=N(id),p=svgPt(ev);drag={n,ox:p.x-n.x,oy:p.y-n.y};s.setPointerCapture(ev.pointerId);});
+ s.addEventListener('pointermove',ev=>{if(!drag)return;const p=svgPt(ev);drag.n.x=Math.max(30,Math.min(W-30,p.x-drag.ox));drag.n.y=Math.max(40,Math.min(H-30,p.y-drag.oy));
+  const g=s.querySelector(`[data-n="${drag.n.id}"]`);g.setAttribute('transform',`translate(${drag.n.x},${drag.n.y})`);});
+ s.addEventListener('pointerup',()=>{if(drag){drag=null;viewC();}});
+ s.addEventListener('dblclick',ev=>{const g=ev.target.closest('[data-n]');if(!g)return;const id=g.dataset.n;C.nodes=C.nodes.filter(n=>n.id!==id);C.edges=C.edges.filter(e=>e.f!==id&&e.t!==id);viewC();});
+ s.addEventListener('click',ev=>{const g=ev.target.closest('[data-e]');if(!g)return;C.edges.splice(+g.dataset.e,1);viewC();});
+}
+const inBox=n=>n.x>BX.x&&n.x<BX.x+BX.w&&n.y>BX.y&&n.y<BX.y+BX.h;
+const has=(list,f,t)=>list.some(([a,b])=>a===f&&b===t);
+function checkC(){
+ const out=[],bad=(tag,m)=>out.push(`<div class="fb bad"><span class="tag">${tag}</span>${m}</div>`),warn=(tag,m)=>out.push(`<div class="fb warn"><span class="tag">${tag}</span>${m}</div>`),ok=m=>out.push(`<div class="fb ok">${m}</div>`);
+ let pts=0,max=0;
+ for(const n of C.nodes){const it=IT[n.id],t=esc(it.t);
+  if(n.kind==='actor'){if(n.id==='sys')bad('R7',`"${t}" ไม่ใช่ actor — ${esc(it.why)}`);else if(inBox(n))bad('R7',`actor "${t}" ต้องอยู่นอกกรอบระบบ`);}
+  else if(['not','offline'].includes(it.k))warn(it.k==='offline'?'R6':'R4/R5',`"${t}" ไม่ควรเป็น use case: ${esc(it.why)} — ถามตัวเองว่า "ทำไม?"`);
+  else if(!inBox(n))bad('R7',`use case "${t}" ต้องอยู่ในกรอบระบบ`);}
+ for(const e of C.edges){const a=N(e.f),b=N(e.t);if(!a||!b)continue;const A_=esc(IT[e.f].t),B_=esc(IT[e.t].t);
+  if(e.r==='assoc'){
+   if(a.kind==='uc'&&b.kind==='uc'){bad('R9a',`ห้ามใช้เส้นธรรมดาระหว่าง use case "${A_}" กับ "${B_}" — ใช้ «include», «extend» หรือ generalization`);continue;}
+   if(a.kind==='actor'&&b.kind==='actor'){bad('R9a',`ห้ามลากเส้นธรรมดาระหว่าง actor "${A_}" กับ "${B_}"`);continue;}
+   const [ac,uc]=a.kind==='actor'?[e.f,e.t]:[e.t,e.f];
+   if(uc==='interp')warn('R15',`actor ไม่ควรต่อตรงกับ "ขอล่าม" ซึ่งเป็นส่วนเสริม — ให้เข้าถึงผ่าน «extend» จาก "จองนัดหมาย"`);
+   else if(!has(KEY.assoc,ac,uc))warn('เฉลย',`"${esc(IT[ac].t)}" กับ "${esc(IT[uc].t)}" ไม่อยู่ในเฉลย — ใครเป็นคนเริ่ม use case นี้จริง ๆ?`);
+   continue;}
+  if(a.kind==='actor'||b.kind==='actor'){if(e.r==='gen')warn('R14','generalization ระหว่าง actor กับ use case ใช้ไม่ได้');else bad('R11/R12',`«${e.r}» ใช้ระหว่าง use case เท่านั้น`);continue;}
+  const L=KEY[e.r];
+  if(has(L,e.f,e.t))continue;
+  if(has(L,e.t,e.f)){bad(e.r==='include'?'R11':e.r==='extend'?'R12':'R14',`ทิศลูกศรกลับด้าน: ${e.r==='include'?'«include» ชี้จาก use case หลัก → ส่วนที่ถูกเรียก':e.r==='extend'?'«extend» ชี้จากส่วนเสริม → use case หลัก':'generalization ชี้จากลูก → แม่'} ("${A_}" ↔ "${B_}")`);continue;}
+  if(e.r==='extend'&&(has(KEY.include,e.f,e.t)||has(KEY.include,e.t,e.f)))bad('R11/R12',`"${A_}"/"${B_}" ต้องเกิดทุกครั้ง จึงเป็น «include» ไม่ใช่ «extend»`);
+  else if(e.r==='include'&&(has(KEY.extend,e.f,e.t)||has(KEY.extend,e.t,e.f)))bad('R11/R12',`"ขอล่าม" เกิดบางครั้งตามเงื่อนไข จึงเป็น «extend» ไม่ใช่ «include»`);
+  else bad('R13',`«${e.r}» ระหว่าง "${A_}" กับ "${B_}" ไม่ถูก — ระวัง: include/extend ไม่ได้แปลว่า "ทำก่อน-ทำหลัง"`);}
+ const need=ITEMS.filter(i=>i.k!=='not'&&i.k!=='offline'&&i.id!=='sys');
+ for(const i of need){max++;if(N(i.id))pts++;else (OPTIONAL.has(i.id)?warn:bad)('ขาด',`ยังไม่มี "${esc(i.t)}"${OPTIONAL.has(i.id)?' (ไม่ใส่ก็ยอมรับได้ แต่ถ้าใส่จะครบกว่า)':''}`);}
+ const allE=[...KEY.assoc.map(p=>['assoc',...p]),...KEY.include.map(p=>['include',...p]),...KEY.extend.map(p=>['extend',...p]),...KEY.gen.map(p=>['gen',...p])];
+ for(const [r,f,t] of allE){max++;const hit=C.edges.some(e=>e.r===r&&((e.f===f&&e.t===t)||(r==='assoc'&&e.f===t&&e.t===f)));if(hit)pts++;else if(N(f)&&N(t))warn('ขาด',`ยังไม่มีเส้น ${r==='assoc'?'':'«'+r+'» '}จาก "${esc(IT[f].t)}" → "${esc(IT[t].t)}"`);}
+ if(!out.some(s=>s.includes('fb bad')))ok('ไม่พบข้อผิดพลาดตามกฎแข็ง (HARD) 👍');
+ C.res=`<h3>${pts}/${max} ส่วนตรงกับเฉลย</h3>`+out.join('');
+}
+function clickC(e){
+ const add=e.target.closest('[data-add]');
+ if(add){const id=add.dataset.add,k=add.dataset.kind,cnt=C.nodes.filter(n=>n.kind===k).length;
+  C.nodes.push(k==='actor'?{id,kind:k,x:cnt%2?820:90,y:90+Math.floor(cnt/2)*150}:{id,kind:k,x:330+(cnt%2)*240,y:70+Math.floor(cnt/2)*62});return viewC();}
+ if(e.target.id==='mMove'){C.mode='move';C.pick=null;return viewC();}
+ if(e.target.id==='mLink'){C.mode='link';C.pick=null;return viewC();}
+ if(e.target.id==='clrC'){C={nodes:[],edges:[],mode:'move',pick:null,pend:null,res:''};return viewC();}
+ if(e.target.id==='chk'){checkC();return viewC();}
+ const r=e.target.closest('[data-rel]');
+ if(r){if(r.dataset.rel!=='x')C.edges.push({f:C.pend[0],t:C.pend[1],r:r.dataset.rel});C.pend=null;return viewC();}
+}
+
+/* ================= switcher ================= */
+const V=[['variant-a','A — แกะ use case จากเว็บจริง',viewA,clickA],['variant-b','B — คัดการ์ดลงกล่อง',viewB,clickB],['variant-c','C — ประกอบ diagram แล้วตรวจ',viewC,clickC]];
+let cur=0;
+function show(){const h=location.hash.slice(1);cur=Math.max(0,V.findIndex(v=>v[0]===h));document.getElementById('swl').textContent=V[cur][1];V[cur][2]();}
+function go(d){const i=(cur+d+V.length)%V.length;try{location.hash=V[i][0];}catch(_){}if(location.hash.slice(1)!==V[i][0]){cur=i;document.getElementById('swl').textContent=V[i][1];V[i][2]();}}
+document.getElementById('prev').onclick=()=>go(-1);document.getElementById('next').onclick=()=>go(1);
+addEventListener('hashchange',show);
+addEventListener('keydown',e=>{const t=e.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
+ if(e.key==='ArrowLeft')go(-1);else if(e.key==='ArrowRight')go(1);
+ else if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches('[data-h],[data-c]')){e.preventDefault();t.click();}});
+app.addEventListener('click',e=>V[cur][3](e));
+app.addEventListener('dragstart',e=>{const c=e.target.closest('[data-c]');if(c){e.dataTransfer.setData('text/plain',c.dataset.c);}});
+app.addEventListener('dragover',e=>{const b=e.target.closest('[data-b]');if(b){e.preventDefault();b.classList.add('over');}});
+app.addEventListener('dragleave',e=>{const b=e.target.closest('[data-b]');if(b)b.classList.remove('over');});
+app.addEventListener('drop',e=>{const b=e.target.closest('[data-b]');if(b){e.preventDefault();placeB(e.dataTransfer.getData('text/plain'),b.dataset.b);}});
+initB();show();
+}
+</script>
+</body>
+</html>
