@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { REVEAL_AT, SHARED_HINTS } from "../src/engine/hints.js"
 import { apply, revealedSpots, startRun } from "../src/engine/run.js"
-import { INSIDE, clinicLevel1 as clinic, clinicWithRelationships, connect, fullDiagram, place } from "./fixtures.js"
+import { INSIDE, basicClinic, clinicDiagramOnly, connect, fullDiagram, place } from "./fixtures.js"
 
 /** @typedef {import("../src/engine/run.js").Command} Command */
 /** @typedef {import("../src/engine/run.js").RunState} RunState */
@@ -14,7 +14,7 @@ const allLines = [connect("pt", "book"), connect("pt", "cancel"), connect("pt", 
 const withoutCancelLine = [...allPieces, ...allLines.filter((c) => c.type === "connect" && c.to !== "cancel")]
 
 /** @param {Command[]} commands @param {RunState} [from] */
-const play = (commands, from = startRun(clinic)) => commands.reduce(apply, from)
+const play = (commands, from = startRun(basicClinic)) => commands.reduce(apply, from)
 
 /** จุดผิดที่ตำแหน่งหนึ่งในรอบตรวจล่าสุด @param {RunState} run @param {string} spot */
 function mistakeAt(run, spot) {
@@ -58,11 +58,11 @@ describe("คำใบ้เฉพาะโจทย์", () => {
   })
 
   it("ไม่มีรหัสกฎในคำใบ้กลาง คำใบ้เฉพาะโจทย์ และเฉลยจุด", () => {
-    const own = Object.values(clinic.hints ?? {}).flatMap((byKind) => Object.values(byKind))
+    const own = Object.values(basicClinic.hints ?? {}).flatMap((byKind) => Object.values(byKind))
     // ทำผิดหลายแบบจนได้เฉลยจุดทุกตำแหน่ง
     const wrongBoard = [...fullDiagram, place("btn"), connect("cancel", "diag"), connect("dr", "cancel"), { type: "move", id: "dr", ...INSIDE }]
     const checks = /** @type {Command[]} */ (Array(REVEAL_AT).fill({ type: "check" }))
-    const run = play([...wrongBoard, ...checks], startRun(clinicWithRelationships))
+    const run = play([...wrongBoard, ...checks], startRun(clinicDiagramOnly))
     const reveals = run.lastCheck?.mistakes.map((m) => m.feedback.text) ?? []
     expect(reveals.length).toBeGreaterThan(3)
     for (const text of [...Object.values(SHARED_HINTS), ...own, ...reveals]) expect(text).not.toMatch(/R\d/)
@@ -83,7 +83,7 @@ describe("เฉลยจุด", () => {
     /** @param {Command} line */
     const withExtendLine = (line) =>
       fullDiagram.map((c) => (c.type === "connect" && c.from === "interp" ? line : c))
-    const start = startRun(clinicWithRelationships)
+    const start = startRun(clinicDiagramOnly)
     const reversed = play([...withExtendLine(connect("book", "interp", "extend")), CHECK], start)
     expect(mistakeAt(reversed, "pair:book|interp")).toMatchObject({ kind: "wrong-direction", feedback: { type: "hint" } })
     const retyped = play([{ type: "set-line", from: "interp", to: "book", line: "include" }, CHECK], reversed)
@@ -93,7 +93,7 @@ describe("เฉลยจุด", () => {
       kind: "missing",
       feedback: {
         type: "reveal",
-        text: 'เฉลย: "ขอล่าม" «extend» "จองนัดหมาย" (ลูกศรชี้ไปที่ "จองนัดหมาย") — เกิดเฉพาะเมื่อผู้ป่วยต้องการ และการจองยังสมบูรณ์ได้โดยไม่มีมัน',
+        text: 'เฉลย: "ขอล่าม" «extend» "จองนัดหมาย" (ลูกศรชี้ไปที่ "จองนัดหมาย") — เกิดเฉพาะเมื่อผู้ป่วยต้องการ แทรกเข้าไปในการจอง และการจองยังสมบูรณ์ได้โดยไม่มีมัน',
       },
     })
   })

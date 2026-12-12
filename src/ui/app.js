@@ -1,8 +1,7 @@
-// ส่วนแสดงผลของด่านประกอบ diagram — ทุกการเปลี่ยนแปลงผ่าน apply() ของเครื่องเล่น
+// ส่วนแสดงผลของด่านคัดการ์ดและด่านประกอบ diagram — ทุกการเปลี่ยนแปลงผ่าน apply() ของเครื่องเล่น
 
 import { BOARD, BOUNDARY as BOX } from "../engine/board.js"
-import { DIAGRAM_KINDS } from "../engine/check.js"
-import { apply, revealedSpots, startRun } from "../engine/run.js"
+import { SORT_BINS, apply, palette, revealedSpots, sortResult, startRun } from "../engine/run.js"
 import { isPairSpot, pairSpot, spotPieces } from "../engine/spot.js"
 
 /** @typedef {import("../engine/run.js").RunState} RunState */
@@ -36,6 +35,22 @@ const LINE_TYPES = [
   ["extend", "«extend»"],
   ["gen", "Generalization"],
 ]
+/** @type {Record<import("../engine/run.js").SortBin, [string, string]>} ชื่อกล่องและคำอธิบายสั้นในด่านคัดการ์ด */
+const BIN_NAMES = {
+  actor: ["Actor", "คนหรือระบบภายนอกที่มาใช้ระบบ"],
+  uc: ["Use Case", "เป้าหมายของ actor ที่ทำจบได้ในครั้งเดียว"],
+  include: ["ส่วนบังคับที่ใช้ร่วม «include»", "เกิดทุกครั้ง และใช้ร่วมกันหลาย use case"],
+  extend: ["ส่วนเสริมตามเงื่อนไข «extend»", "เกิดเฉพาะบางครั้ง"],
+  gen: ["ชนิดย่อย Generalization", "เป็นแบบหนึ่งของ use case อื่น"],
+  not: ["ไม่ใช่ use case", "ไม่ต้องวาดเป็นชิ้น: ขั้นตอนย่อย · งานในระบบ · UI · ตัวระบบเอง"],
+  offline: ["งานนอกระบบ", "ทำในโลกจริง ไม่ผ่านระบบ"],
+}
+/** @type {string[]} ลำดับการ์ดในกองที่สับไว้ครั้งเดียวตอนเปิดเกม */
+let deckOrder = []
+/** @type {string|null} การ์ดที่เลือกไว้ในด่านคัดการ์ด */
+let pickedCard = null
+/** @type {string|null} การ์ดที่วางล่าสุด เพื่อแสดงผลและเหตุผล */
+let lastSorted = null
 let showPass = false
 /** กระดานถูกแก้หลังตรวจครั้งล่าสุด — เลิกทำเครื่องหมายจุดผิดเก่า */
 let marksStale = false
@@ -45,6 +60,7 @@ main()
 async function main() {
   const res = await fetch("scenarios/clinic.json")
   run = startRun(/** @type {Scenario} */ (await res.json()))
+  deckOrder = shuffle(run.scenario.items.map((c) => c.id))
   render()
 }
 
@@ -91,20 +107,82 @@ function edgePoint(o, tx, ty) {
   return Number.isFinite(k) && k < 1 ? { x: o.cx + dx * k, y: o.cy + dy * k } : { x: o.cx, y: o.cy }
 }
 
+/** @template T @param {T[]} list */
+function shuffle(list) {
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+function storyHtml() {
+  return `<article class="story">
+        <h1>โจทย์: ${esc(run.scenario.title)}</h1>
+        <p>${esc(run.scenario.story)}</p>
+      </article>`
+}
+
+/** ด่านคัดการ์ด: คลิกการ์ด แล้วคลิกกล่อง (หรือลากวาง) ได้ผลทันทีต่อใบ */
+function renderSort() {
+  const deck = deckOrder.filter((id) => !(id in run.sorted))
+  const chip = (/** @type {string} */ id, /** @type {string} */ cls) =>
+    `<button class="card-chip ${cls} ${pickedCard === id ? "picked" : ""}" draggable="true" data-card="${id}">${esc(item(id)?.text ?? id)}</button>`
+  const done = deck.length === 0
+  app.innerHTML = `
+    <section class="side">${storyHtml()}</section>
+    <section class="sort">
+      <h2>ด่านคัดการ์ด: แต่ละข้อความจากโจทย์เป็นอะไรใน use case diagram?</h2>
+      <p class="tip">คลิกการ์ด แล้วคลิกกล่อง (หรือลากการ์ดไปวาง) · คลิกการ์ดที่วางแล้วเพื่ออ่านเหตุผลหรือย้ายกล่อง</p>
+      <div class="deck">${deck.map((id) => chip(id, "")).join("") || '<span class="tip">วางครบทุกใบแล้ว</span>'}</div>
+      ${sortFeedbackHtml()}
+      <div class="bins">${SORT_BINS.map((bin) => {
+        const [name, desc] = BIN_NAMES[bin]
+        const cards = deckOrder.filter((id) => run.sorted[id] === bin)
+        return `<div class="bin" data-bin="${bin}">
+          <h3>${esc(name)}</h3><p class="tip">${esc(desc)}</p>
+          ${cards.map((id) => chip(id, sortResult(run, id)?.correct ? "right" : "wrong")).join("")}
+        </div>`
+      }).join("")}</div>
+      <div class="sort-next">
+        <button class="btn primary" data-finish-sort ${done ? "" : "disabled"}>ไปด่านประกอบ diagram</button>
+        <span class="tip">${done ? "" : `เหลืออีก ${deck.length} ใบ`}</span>
+      </div>
+    </section>`
+}
+
+function sortFeedbackHtml() {
+  const result = lastSorted && sortResult(run, lastSorted)
+  if (!lastSorted || !result) return '<p class="sort-feedback tip" aria-live="polite">วางการ์ดใบแรกเพื่อดูผล</p>'
+  const name = esc(item(lastSorted)?.text ?? lastSorted)
+  const verdict = result.correct
+    ? `ถูก: "${name}" เป็น ${esc(BIN_NAMES[result.bin][0])}`
+    : `ยังไม่ใช่: "${name}" ควรอยู่ใน ${esc(BIN_NAMES[result.rightBin][0])}`
+  return `<p class="sort-feedback ${result.correct ? "right" : "wrong"}" aria-live="polite">${verdict} — ${esc(result.why)}</p>`
+}
+
+/** กล่องของ element ที่มี data-bin @param {HTMLElement} el */
+const binOf = (el) => /** @type {import("../engine/run.js").SortBin} */ (el.dataset.bin)
+
+/** @param {string} id @param {import("../engine/run.js").SortBin} bin */
+function sortCard(id, bin) {
+  pickedCard = null
+  lastSorted = id
+  dispatch({ type: "sort", id, bin })
+}
+
 function render() {
-  const onBoard = new Set(run.pieces.map((p) => p.id))
-  const palette = run.scenario.items.filter((i) => DIAGRAM_KINDS.has(i.kind) && !onBoard.has(i.id))
+  if (run.stage === "sort") return renderSort()
+  const pieces = palette(run).map((id) => /** @type {import("../engine/run.js").Card} */ (item(id)))
 
   app.innerHTML = `
     <section class="side">
-      <article class="story">
-        <h1>โจทย์: ${esc(run.scenario.title)}</h1>
-        <p>${esc(run.scenario.story)}</p>
-      </article>
+      ${storyHtml()}
       <section class="palette">
         <h2>ชุดชิ้นส่วน</h2>
-        ${palette.length ? "" : '<p class="tip">วางครบทุกชิ้นแล้ว</p>'}
-        <ul>${palette
+        ${pieces.length ? "" : '<p class="tip">วางครบทุกชิ้นแล้ว</p>'}
+        <ul>${pieces
           .map(
             (i) =>
               `<li><button class="chip ${i.kind === "actor" ? "actor" : ""}" data-place="${i.id}">${i.kind === "actor" ? "Actor: " : ""}${esc(i.text)}</button></li>`,
@@ -351,6 +429,16 @@ function linkClick(id) {
 
 app.addEventListener("click", (e) => {
   const t = /** @type {HTMLElement} */ (e.target)
+  const card = t.closest("[data-card]")
+  if (card instanceof HTMLElement && card.dataset.card) {
+    pickedCard = pickedCard === card.dataset.card ? null : card.dataset.card
+    // คลิกการ์ดที่วางแล้วเพื่ออ่านผลและเหตุผลอีกครั้ง (และย้ายกล่องได้)
+    if (card.dataset.card in run.sorted) lastSorted = card.dataset.card
+    return render()
+  }
+  const bin = t.closest("[data-bin]")
+  if (bin instanceof HTMLElement && pickedCard) return sortCard(pickedCard, binOf(bin))
+  if (t.closest("[data-finish-sort]")) return dispatch({ type: "finish-sort" })
   const place = t.closest("[data-place]")
   if (place instanceof HTMLElement && place.dataset.place) {
     const id = place.dataset.place
@@ -409,3 +497,19 @@ const text = (s, attrs) => el("text", attrs, s)
 function esc(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c)
 }
+
+// ลากการ์ดไปวางในกล่อง (ด่านคัดการ์ด)
+app.addEventListener("dragstart", (e) => {
+  const card = /** @type {HTMLElement} */ (e.target).closest?.("[data-card]")
+  if (card instanceof HTMLElement && card.dataset.card) e.dataTransfer?.setData("text/plain", card.dataset.card)
+})
+app.addEventListener("dragover", (e) => {
+  if (/** @type {HTMLElement} */ (e.target).closest?.("[data-bin]")) e.preventDefault()
+})
+app.addEventListener("drop", (e) => {
+  const bin = /** @type {HTMLElement} */ (e.target).closest?.("[data-bin]")
+  const id = e.dataTransfer?.getData("text/plain")
+  if (!(bin instanceof HTMLElement) || !id) return
+  e.preventDefault()
+  sortCard(id, binOf(bin))
+})

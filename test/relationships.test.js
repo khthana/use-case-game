@@ -5,10 +5,10 @@ import { apply, startRun } from "../src/engine/run.js"
 /** @typedef {import("../src/engine/run.js").Command} Command */
 /** @typedef {import("../src/engine/run.js").LineType} LineType */
 
-import { INSIDE, OUTSIDE, clinicWithRelationships, connect, fullDiagram } from "./fixtures.js"
+import { INSIDE, OUTSIDE, clinicDiagramOnly, connect, fullDiagram } from "./fixtures.js"
 
 /** @param {Command[]} commands @param {Scenario} [scenario] */
-function check(commands, scenario = clinicWithRelationships) {
+function check(commands, scenario = clinicDiagramOnly) {
   const run = [...commands, /** @type {Command} */ ({ type: "check" })].reduce(apply, startRun(scenario))
   if (!run.lastCheck) throw new Error("ยังไม่ได้ตรวจ")
   return run.lastCheck
@@ -112,7 +112,7 @@ describe("ข้อแนะนำ", () => {
 
   it("ไม่ลากเส้นทางเลือกก็ผ่าน และลากแล้วก็ไม่เป็นจุดผิด", () => {
     /** @type {Scenario} */
-    const scenario = { ...clinicWithRelationships, optional: { ...clinicWithRelationships.optional, lines: [["assoc", "dr", "book"]] } }
+    const scenario = { ...clinicDiagramOnly, optional: { ...clinicDiagramOnly.optional, lines: [["assoc", "dr", "book"]] } }
     const without = check(fullDiagram, scenario)
     expect(without.passed).toBe(true)
     expect(without.suggestions).toEqual([{ spot: "pair:book|dr", kind: "optional", label: "แพทย์ – จองนัดหมาย" }])

@@ -1,12 +1,15 @@
 // เครื่องเล่น: การเล่นโจทย์หนึ่งข้อ ไม่ผูกกับ DOM — รับคำสั่งแบบผู้เล่น คืนสถานะใหม่
 // สถานะเป็นข้อมูลล้วน (serialize ได้) เพื่อเก็บความคืบหน้าในภายหลัง
 
-import { checkBoard } from "./check.js"
+import { DIAGRAM_KINDS, checkBoard } from "./check.js"
 import { REVEAL_AT, hintFor, revealFor } from "./hints.js"
 import { pairSpot } from "./spot.js"
 
 /**
  * @typedef {"actor"|"uc"|"include"|"extend"|"gen"|"not"|"offline"|"decoy"} CardKind
+ * @typedef {"sort"|"diagram"} Stage  ด่านคัดการ์ด หรือด่านประกอบ diagram
+ * @typedef {"actor"|"uc"|"include"|"extend"|"gen"|"not"|"offline"} SortBin  กล่องในด่านคัดการ์ด
+ * @typedef {{ correct: boolean, bin: SortBin, rightBin: SortBin, why: string }} SortResult
  * @typedef {{ id: string, text: string, kind: CardKind, why: string }} Card
  * @typedef {"assoc"|"include"|"extend"|"gen"} LineType
  * @typedef {[string, string]} Pair
@@ -36,6 +39,8 @@ import { pairSpot } from "./spot.js"
  *   pieces: Piece[],
  *   lines: Line[],
  *   checkNo: number,
+ *   stage: Stage,
+ *   sorted: Record<string, SortBin>,
  *   lastCheck: CheckResult | null,
  *   spotCounts: Record<string, number>,
  *   passed: boolean
@@ -48,21 +53,32 @@ import { pairSpot } from "./spot.js"
  *   | { type: "set-line", from: string, to: string, line: LineType }
  *   | { type: "disconnect", from: string, to: string }
  *   | { type: "check" }
+ *   | { type: "sort", id: string, bin: SortBin }
+ *   | { type: "finish-sort" }
  * } Command
  */
 
+/** @type {SortBin[]} */
+export const SORT_BINS = ["actor", "uc", "include", "extend", "gen", "not", "offline"]
+
+/** โจทย์ระดับ 1–2 เริ่มด้วยด่านคัดการ์ด @param {Scenario} scenario */
+export function hasSortStage(scenario) {
+  return scenario.stages === "sort+diagram"
+}
+
 /** @param {Scenario} scenario @returns {RunState} */
 export function startRun(scenario) {
-  return { scenario, pieces: [], lines: [], checkNo: 0, lastCheck: null, spotCounts: {}, passed: false }
+  const stage = hasSortStage(scenario) ? "sort" : "diagram"
+  return { scenario, pieces: [], lines: [], stage, sorted: {}, checkNo: 0, lastCheck: null, spotCounts: {}, passed: false }
 }
 
 /** @param {RunState} state @param {Command} cmd @returns {RunState} */
 export function apply(state, cmd) {
   if (state.passed) return state // ผ่านแล้วการเล่นนี้จบ — เล่นซ้ำต้องเริ่มการเล่นใหม่
+  if (state.stage === "sort") return applySort(state, cmd)
   switch (cmd.type) {
     case "place":
-      if (!state.scenario.items.some((c) => c.id === cmd.id)) return state
-      if (state.pieces.some((p) => p.id === cmd.id)) return state
+      if (!palette(state).includes(cmd.id)) return state
       return { ...state, pieces: [...state.pieces, { id: cmd.id, x: cmd.x, y: cmd.y }] }
     case "move":
       return { ...state, pieces: state.pieces.map((p) => (p.id === cmd.id ? { ...p, x: cmd.x, y: cmd.y } : p)) }
@@ -95,6 +111,39 @@ export function apply(state, cmd) {
     default:
       return state
   }
+}
+
+/** ด่านคัดการ์ด: รับเฉพาะการคัดและการไปด่านถัดไป ไม่มีรอบตรวจ @param {RunState} state @param {Command} cmd @returns {RunState} */
+function applySort(state, cmd) {
+  if (cmd.type === "sort") {
+    if (!state.scenario.items.some((c) => c.id === cmd.id) || !SORT_BINS.includes(cmd.bin)) return state
+    return { ...state, sorted: { ...state.sorted, [cmd.id]: cmd.bin } }
+  }
+  // วางครบทุกใบก็ไปต่อได้ ไม่มีเกณฑ์คะแนน
+  if (cmd.type === "finish-sort" && state.scenario.items.every((c) => c.id in state.sorted)) return { ...state, stage: "diagram" }
+  return state
+}
+
+/** ผลของการ์ดหนึ่งใบในด่านคัดการ์ด (null ถ้ายังไม่ได้วาง) @param {RunState} state @param {string} id @returns {SortResult|null} */
+export function sortResult(state, id) {
+  const bin = state.sorted[id]
+  const card = state.scenario.items.find((c) => c.id === id)
+  if (!bin || !card) return null
+  // โจทย์ที่มีด่านคัดการ์ดไม่มีการ์ดชนิด "decoy" ทุกใบจึงมีกล่องที่ถูก
+  return { correct: bin === card.kind, bin, rightBin: /** @type {SortBin} */ (card.kind), why: card.why }
+}
+
+/**
+ * ชุดชิ้นส่วนที่ยังไม่ได้วางบนกระดาน: หลังด่านคัดการ์ดมีเฉพาะชิ้นที่ถูก
+ * ส่วนโจทย์ที่ไม่มีด่านคัดการ์ดมีการ์ดทุกใบ รวมการ์ดหลอก
+ * @param {RunState} state @returns {string[]}
+ */
+export function palette(state) {
+  const onBoard = new Set(state.pieces.map((p) => p.id))
+  const sortedFirst = hasSortStage(state.scenario)
+  return state.scenario.items
+    .filter((c) => (!sortedFirst || DIAGRAM_KINDS.has(c.kind)) && !onBoard.has(c.id))
+    .map((c) => c.id)
 }
 
 /** ตำแหน่งที่ได้เฉลยจุดไปแล้วในการเล่นนี้ (นับเป็น "จำนวนเฉลยจุดที่ใช้") @param {RunState} state */

@@ -62,6 +62,7 @@ body {
 }
 .btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 400; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .tip { font-size: 13px; color: var(--muted); }
 svg.board {
   display: block;
@@ -127,3 +128,20 @@ svg.board {
 }
 .pass-card h2 { font-weight: 500; margin: 0 0 8px; font-size: 26px; color: var(--teal); }
 @media (max-width: 900px) { #app { grid-template-columns: 1fr; } }
+
+/* ด่านคัดการ์ด */
+.sort { display: flex; flex-direction: column; gap: 10px; }
+.sort h2 { font-size: 17px; font-weight: 500; margin: 0; }
+.deck { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; padding: 10px; background: var(--paper); border: 2px dashed var(--ink); border-radius: 10px; }
+.bins { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.bin { background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 8px; min-height: 110px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; cursor: pointer; }
+.bin h3 { font-size: 14px; font-weight: 500; margin: 0; width: 100%; }
+.bin .tip { margin: 0 0 4px; width: 100%; font-size: 12px; }
+.card-chip { font: inherit; font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); cursor: grab; }
+.card-chip.picked { outline: 3px solid var(--teal); }
+.card-chip.right { border-color: var(--teal); background: #e3f3ef; }
+.card-chip.wrong { border-color: var(--red); background: #fbe7e4; }
+.sort-feedback { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--paper); }
+.sort-feedback.right { border-left: 4px solid var(--teal); }
+.sort-feedback.wrong { border-left: 4px solid var(--red); }
+.sort-next { display: flex; align-items: center; gap: 10px; }

@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest"
-import clinicJson from "../scenarios/clinic.json"
 import { apply, startRun } from "../src/engine/run.js"
+import { basicClinic } from "./fixtures.js"
 
-const clinic = /** @type {import("../src/engine/run.js").Scenario} */ (/** @type {unknown} */ (clinicJson))
 
 /** @param {import("../src/engine/run.js").Command[]} commands */
 function play(commands) {
-  return commands.reduce(apply, startRun(clinic))
+  return commands.reduce(apply, startRun(basicClinic))
 }
 
 const OUTSIDE = { x: 100, y: 200 } // นอกกรอบระบบ
