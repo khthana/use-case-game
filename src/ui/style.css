@@ -145,3 +145,20 @@ svg.board {
 .sort-feedback.right { border-left: 4px solid var(--teal); }
 .sort-feedback.wrong { border-left: 4px solid var(--red); }
 .sort-next { display: flex; align-items: center; gap: 10px; }
+
+/* โหมดฝึก และหน้าเลือกโจทย์ */
+.practice-banner { margin: 0; padding: 8px 16px; background: var(--reveal-bg); border-bottom: 2px solid var(--reveal-edge); text-align: center; font-size: 14px; }
+.select { grid-column: 1 / -1; max-width: 640px; margin: 0 auto; width: 100%; }
+.select h1 { font-size: 24px; font-weight: 500; margin: 8px 0 4px; }
+.levels { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.level { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; color: var(--ink); text-decoration: none; }
+a.level:hover { background: var(--paper); }
+.level.soon { opacity: 0.55; border-style: dashed; }
+.level-no { font-weight: 500; white-space: nowrap; }
+.level-title { flex: 1; }
+.badge { background: var(--teal); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+.status { font-size: 13px; color: var(--muted); }
+.status.done { color: var(--teal); font-weight: 400; }
+.back { display: inline-block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.pass-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+a.btn { text-decoration: none; display: inline-block; }

@@ -1,7 +1,8 @@
-// ส่วนแสดงผลของด่านคัดการ์ดและด่านประกอบ diagram — ทุกการเปลี่ยนแปลงผ่าน apply() ของเครื่องเล่น
+// ส่วนแสดงผล: หน้าเลือกโจทย์ ด่านคัดการ์ด และด่านประกอบ diagram — ทุกการเปลี่ยนแปลงของการเล่นผ่าน apply() ของเครื่องเล่น
 
 import { BOARD, BOUNDARY as BOX } from "../engine/board.js"
-import { SORT_BINS, apply, palette, revealedSpots, sortResult, startRun } from "../engine/run.js"
+import { browserStorage, hasPassed, loadRun, playerFrom, PRACTICE, recommendedLevel, saveRun } from "../engine/progress.js"
+import { SORT_BINS, apply, palette, revealedSpots, sortResult } from "../engine/run.js"
 import { isPairSpot, pairSpot, spotPieces } from "../engine/spot.js"
 
 /** @typedef {import("../engine/run.js").RunState} RunState */
@@ -18,6 +19,13 @@ const UC_RY = 24
 const SVG_NS = "http://www.w3.org/2000/svg"
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"))
+const player = playerFrom(location.search)
+
+/** @typedef {{ id: string, level: number, title: string, file?: string }} CatalogEntry  file ไม่มี = โจทย์ยังไม่ได้สร้าง */
+/** @type {CatalogEntry[]} */
+let catalog = []
+/** @type {"select"|"play"} */
+let screen = "select"
 
 /** @type {RunState} */
 let run
@@ -58,11 +66,41 @@ let marksStale = false
 main()
 
 async function main() {
-  const res = await fetch("scenarios/clinic.json")
-  run = startRun(/** @type {Scenario} */ (await res.json()))
-  deckOrder = shuffle(run.scenario.items.map((c) => c.id))
+  const banner = /** @type {HTMLElement} */ (document.getElementById("practice-banner"))
+  banner.hidden = player !== PRACTICE
+  // มี token แต่อ่านไม่ได้: บอกให้ชัด ไม่ปล่อยให้ทำการบ้านในโหมดฝึกโดยไม่รู้ตัว
+  if (player === PRACTICE && new URLSearchParams(location.search).has("t"))
+    banner.textContent = "อ่านลิงก์จาก CE-CodeClass ไม่ได้ ตอนนี้เป็นโหมดฝึก — ผลไม่ถูกส่งให้อาจารย์ · ลองกดเปิดเกมจาก CE-CodeClass ใหม่"
+  /** @type {CatalogEntry[]} */
+  const entries = await (await fetch("scenarios/index.json")).json()
+  catalog = entries.sort((a, b) => a.level - b.level)
+  addEventListener("hashchange", route)
+  await route()
+}
+
+/** #play/<id> = เล่นโจทย์นั้น อย่างอื่น = หน้าเลือกโจทย์ */
+async function route() {
+  const entry = catalog.find((c) => location.hash === `#play/${c.id}` && c.file)
+  if (!entry) {
+    screen = "select"
+    return render()
+  }
+  const scenario = /** @type {Scenario} */ (await (await fetch(`scenarios/${entry.file}`)).json())
+  run = loadRun(storage, player, scenario)
+  screen = "play"
+  resetView()
   render()
 }
+
+/** สถานะหน้าจอที่ไม่ใช่ของการเล่น — ล้างเมื่อเปิดโจทย์หรือเริ่มการเล่นใหม่ */
+function resetView() {
+  deckOrder = shuffle(run.scenario.items.map((c) => c.id), `${run.scenario.id}:${run.runNo}`)
+  pickedCard = lastSorted = picked = selectedLine = null
+  mode = "move"
+  showPass = marksStale = false
+}
+
+const storage = browserStorage()
 
 /** @param {Command} cmd */
 function dispatch(cmd) {
@@ -72,6 +110,8 @@ function dispatch(cmd) {
   if (cmd.type === "check" && run.checkNo > before) marksStale = false
   else if (run !== prev) marksStale = true
   if (cmd.type === "check" && run.checkNo > before && run.passed) showPass = true
+  if (cmd.type === "replay" && run !== prev) resetView()
+  if (run !== prev) saveRun(storage, player, run)
   render()
 }
 
@@ -107,18 +147,40 @@ function edgePoint(o, tx, ty) {
   return Number.isFinite(k) && k < 1 ? { x: o.cx + dx * k, y: o.cy + dy * k } : { x: o.cx, y: o.cy }
 }
 
-/** @template T @param {T[]} list */
-function shuffle(list) {
+/** สลับลำดับแบบคงที่ต่อ seed — reload แล้วกองการ์ดเรียงเหมือนเดิม เล่นใหม่ได้ลำดับใหม่
+ * @template T @param {T[]} list @param {string} seed */
+function shuffle(list, seed) {
+  let h = 2166136261
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
+  const random = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 2 ** 32
   const a = [...list]
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(random() * (i + 1))
     ;[a[i], a[j]] = [a[j], a[i]]
   }
   return a
 }
 
+/** หน้าเลือกโจทย์: 4 ระดับเป็นเส้นทาง ไม่ล็อก แสดงผ่าน/ยังไม่ผ่าน และป้าย "แนะนำ" ที่ระดับถัดไป */
+function renderSelect() {
+  const passed = new Set(catalog.filter((c) => hasPassed(storage, player, c.id)).map((c) => c.id))
+  const next = recommendedLevel(catalog.filter((c) => c.file), passed)
+  app.innerHTML = `
+    <section class="select">
+      <h1>เกมฝึกสร้าง Use Case Diagram</h1>
+      <p class="tip">เล่นตามลำดับจากง่ายไปยาก หรือเลือกโจทย์ไหนก็ได้</p>
+      <ol class="levels">${catalog.map((c) => {
+        const status = passed.has(c.id) ? '<span class="status done">ผ่านแล้ว</span>' : '<span class="status">ยังไม่ผ่าน</span>'
+        const badge = c.level === next ? '<span class="badge">แนะนำ</span>' : ""
+        const body = `<span class="level-no">ระดับ ${c.level}</span><span class="level-title">${esc(c.title)}</span>${badge}${c.file ? status : '<span class="status">ยังไม่เปิดให้เล่น</span>'}`
+        return `<li>${c.file ? `<a class="level" href="#play/${c.id}">${body}</a>` : `<div class="level soon">${body}</div>`}</li>`
+      }).join("")}</ol>
+    </section>`
+}
+
 function storyHtml() {
   return `<article class="story">
+        <a class="back" href="#">← เลือกโจทย์</a>
         <h1>โจทย์: ${esc(run.scenario.title)}</h1>
         <p>${esc(run.scenario.story)}</p>
       </article>`
@@ -173,6 +235,7 @@ function sortCard(id, bin) {
 }
 
 function render() {
+  if (screen === "select") return renderSelect()
   if (run.stage === "sort") return renderSort()
   const pieces = palette(run).map((id) => /** @type {import("../engine/run.js").Card} */ (item(id)))
 
@@ -194,7 +257,7 @@ function render() {
       <div class="toolbar">
         <button class="btn" data-mode="move" aria-pressed="${mode === "move"}">ย้ายชิ้น</button>
         <button class="btn" data-mode="link" aria-pressed="${mode === "link"}">ลากเส้น</button>
-        <button class="btn primary" data-check ${run.passed ? "disabled" : ""}>${run.passed ? "ผ่านแล้ว" : "ตรวจ"}</button>
+        ${run.passed ? '<button class="btn primary" data-replay>เล่นใหม่</button>' : '<button class="btn primary" data-check>ตรวจ</button>'}
         <span class="tip">${
           mode === "link"
             ? picked
@@ -289,7 +352,11 @@ function passHtml() {
     <div class="pass-card">
       <h2 id="pass-title">ผ่าน</h2>
       <p>ตรวจทั้งหมด ${run.checkNo} รอบ · ใช้เฉลยจุด ${revealedSpots(run).length} จุด</p>
-      <button class="btn" data-close-pass>ดู diagram ต่อ</button>
+      <div class="pass-actions">
+        <button class="btn" data-close-pass>ดู diagram ต่อ</button>
+        <button class="btn primary" data-replay>เล่นใหม่</button>
+        <a class="btn" href="#">เลือกโจทย์อื่น</a>
+      </div>
     </div>
   </div>`
 }
@@ -464,6 +531,7 @@ app.addEventListener("click", (e) => {
     return dispatch({ type: "disconnect", from: line.from, to: line.to })
   }
   if (t.closest("[data-check]")) return dispatch({ type: "check" })
+  if (t.closest("[data-replay]")) return dispatch({ type: "replay" })
   if (t.closest("[data-close-pass]")) {
     showPass = false
     return render()

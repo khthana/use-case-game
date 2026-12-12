@@ -36,6 +36,7 @@ import { pairSpot } from "./spot.js"
  * @typedef {{ checkNo: number, passed: boolean, mistakes: CheckedMistake[], suggestions: Suggestion[] }} CheckResult
  * @typedef {{
  *   scenario: Scenario,
+ *   runNo: number,
  *   pieces: Piece[],
  *   lines: Line[],
  *   checkNo: number,
@@ -45,6 +46,7 @@ import { pairSpot } from "./spot.js"
  *   spotCounts: Record<string, number>,
  *   passed: boolean
  * }} RunState
+ *   runNo: การเล่นครั้งที่เท่าไรของโจทย์นี้ (เริ่ม 1 และเพิ่มเมื่อเล่นใหม่)
  * @typedef {
  *   | { type: "place", id: string, x: number, y: number }
  *   | { type: "move", id: string, x: number, y: number }
@@ -55,6 +57,7 @@ import { pairSpot } from "./spot.js"
  *   | { type: "check" }
  *   | { type: "sort", id: string, bin: SortBin }
  *   | { type: "finish-sort" }
+ *   | { type: "replay" }
  * } Command
  */
 
@@ -66,14 +69,16 @@ export function hasSortStage(scenario) {
   return scenario.stages === "sort+diagram"
 }
 
-/** @param {Scenario} scenario @returns {RunState} */
-export function startRun(scenario) {
+/** @param {Scenario} scenario @param {number} [runNo] @returns {RunState} */
+export function startRun(scenario, runNo = 1) {
   const stage = hasSortStage(scenario) ? "sort" : "diagram"
-  return { scenario, pieces: [], lines: [], stage, sorted: {}, checkNo: 0, lastCheck: null, spotCounts: {}, passed: false }
+  return { scenario, runNo, pieces: [], lines: [], stage, sorted: {}, checkNo: 0, lastCheck: null, spotCounts: {}, passed: false }
 }
 
 /** @param {RunState} state @param {Command} cmd @returns {RunState} */
 export function apply(state, cmd) {
+  // เล่นใหม่ได้หลังผ่านเท่านั้น: เริ่มการเล่นครั้งถัดไป ล้างกระดานและตัวนับทั้งหมด
+  if (cmd.type === "replay") return state.passed ? startRun(state.scenario, state.runNo + 1) : state
   if (state.passed) return state // ผ่านแล้วการเล่นนี้จบ — เล่นซ้ำต้องเริ่มการเล่นใหม่
   if (state.stage === "sort") return applySort(state, cmd)
   switch (cmd.type) {
