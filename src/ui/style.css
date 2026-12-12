@@ -3,6 +3,8 @@
   --ink: #23324a;
   --paper: #fbf6ec;
   --sky: #e6f0f5;
+  --reveal-bg: #fff4d6;
+  --reveal-edge: #e0a800;
   --teal: #1f7a6d;
   --red: #c0392b;
   --muted: #6b778a;
@@ -95,6 +97,9 @@ svg.board {
 .btn.small { padding: 3px 8px; font-size: 13px; }
 .feedback h3 { font-size: 14px; font-weight: 500; margin: 10px 0 4px; }
 .suggestions { color: var(--muted); }
+.mistakes .hint, .mistakes .reveal { margin: 2px 0 6px; padding: 4px 10px; border-radius: 8px; font-size: 14px; }
+.mistakes .hint { background: var(--sky); }
+.mistakes .reveal { background: var(--reveal-bg); border-left: 3px solid var(--reveal-edge); }
 .line-hit { stroke: transparent; stroke-width: 14; cursor: pointer; }
 .feedback {
   background: var(--paper);

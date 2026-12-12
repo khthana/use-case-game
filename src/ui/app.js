@@ -2,7 +2,7 @@
 
 import { BOARD, BOUNDARY as BOX } from "../engine/board.js"
 import { DIAGRAM_KINDS } from "../engine/check.js"
-import { apply, startRun } from "../engine/run.js"
+import { apply, revealedSpots, startRun } from "../engine/run.js"
 import { isPairSpot, pairSpot, spotPieces } from "../engine/spot.js"
 
 /** @typedef {import("../engine/run.js").RunState} RunState */
@@ -173,7 +173,12 @@ function feedbackHtml() {
     : ""
   return `<section class="feedback">
     <h2>${head}</h2>
-    <ul>${check.mistakes.map((m) => `<li>${esc(message(m))}</li>`).join("")}</ul>
+    <ul class="mistakes">${check.mistakes
+      .map(
+        (m) => `<li>${esc(message(m))}
+          <p class="${m.feedback.type}">${m.feedback.type === "reveal" ? "" : "คำใบ้: "}${esc(m.feedback.text)}</p></li>`,
+      )
+      .join("")}</ul>
     ${suggestions}
   </section>`
 }
@@ -205,7 +210,7 @@ function passHtml() {
   return `<div class="pass" role="dialog" aria-modal="true" aria-labelledby="pass-title">
     <div class="pass-card">
       <h2 id="pass-title">ผ่าน</h2>
-      <p>ตรวจทั้งหมด ${run.checkNo} รอบ</p>
+      <p>ตรวจทั้งหมด ${run.checkNo} รอบ · ใช้เฉลยจุด ${revealedSpots(run).length} จุด</p>
       <button class="btn" data-close-pass>ดู diagram ต่อ</button>
     </div>
   </div>`

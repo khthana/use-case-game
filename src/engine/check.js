@@ -8,6 +8,8 @@ import { pairSpot, pieceSpot } from "./spot.js"
 /** @typedef {import("./run.js").Line} Line */
 /** @typedef {import("./run.js").Mistake} Mistake */
 /** @typedef {import("./run.js").LineType} LineType */
+/** @typedef {import("./run.js").MistakeKind} MistakeKind */
+/** @typedef {import("./run.js").Card} Card */
 /** @typedef {import("./run.js").Suggestion} Suggestion */
 
 /** ชนิดการ์ดที่ควรอยู่บน diagram */
@@ -47,21 +49,33 @@ export function checkBoard(scenario, pieces, lines) {
   /** @type {Suggestion[]} */
   const suggestions = []
 
+  /** จุดผิดที่ชิ้นหนึ่ง @param {MistakeKind} kind @param {Card} card @returns {Mistake} */
+  const atPiece = (kind, card) => ({
+    spot: pieceSpot(card.id),
+    kind,
+    label: card.text,
+    topic: !DIAGRAM_KINDS.has(card.kind) ? "decoy" : shapeOf(scenario, card.id) === "actor" ? "actor" : card.kind === "uc" ? "uc" : "part",
+    ends: [card.id],
+  })
+  /** จุดผิดที่คู่ชิ้น — ends เรียงตามบทบาท (actor ก่อน, หรือต้นทาง→ปลายทางของลูกศร) @param {MistakeKind} kind @param {Line} l @returns {Mistake} */
+  const atPair = (kind, l) => {
+    const ends = l.line === "assoc" && shapeOf(scenario, l.to) === "actor" ? [l.to, l.from] : [l.from, l.to]
+    return { spot: pairSpot(l.from, l.to), kind, label: pairLabel(l.from, l.to), topic: l.line, ends }
+  }
+
   for (const card of scenario.items) {
     const belongs = DIAGRAM_KINDS.has(card.kind)
     if (belongs && !onBoard.has(card.id)) {
-      const entry = { spot: pieceSpot(card.id), label: card.text }
-      if (optional.has(card.id)) suggestions.push({ ...entry, kind: "optional" })
-      else mistakes.push({ ...entry, kind: "missing" })
+      if (optional.has(card.id)) suggestions.push({ spot: pieceSpot(card.id), label: card.text, kind: "optional" })
+      else mistakes.push(atPiece("missing", card))
     }
-    if (!belongs && onBoard.has(card.id)) mistakes.push({ spot: pieceSpot(card.id), kind: "extra", label: card.text })
+    if (!belongs && onBoard.has(card.id)) mistakes.push(atPiece("extra", card))
   }
 
   for (const p of pieces) {
     const card = cards.get(p.id)
     if (!card || !DIAGRAM_KINDS.has(card.kind)) continue
-    if (insideBoundary(p) !== (shapeOf(scenario, p.id) === "uc"))
-      mistakes.push({ spot: pieceSpot(p.id), kind: "wrong-place", label: card.text })
+    if (insideBoundary(p) !== (shapeOf(scenario, p.id) === "uc")) mistakes.push(atPiece("wrong-place", card))
   }
 
   /** เส้นในเฉลย ระบุด้วยตำแหน่งของคู่ @type {Map<string, {line: LineType, from: string, to: string, optional: boolean}>} */
@@ -77,20 +91,17 @@ export function checkBoard(scenario, pieces, lines) {
   for (const [spot, k] of keyLines) {
     if (!onBoard.has(k.from) || !onBoard.has(k.to)) continue // ชิ้นที่ขาดถูกแจ้งแล้ว ไม่แจ้งเส้นซ้ำ
     if (drawn.has(spot)) continue
-    const label = pairLabel(k.from, k.to)
-    if (k.optional) suggestions.push({ spot, kind: "optional", label })
-    else mistakes.push({ spot, kind: "missing", label })
+    if (k.optional) suggestions.push({ spot, kind: "optional", label: pairLabel(k.from, k.to) })
+    else mistakes.push(atPair("missing", k))
   }
 
   for (const l of lines) {
     const spot = pairSpot(l.from, l.to)
     const k = keyLines.get(spot)
-    const label = pairLabel(l.from, l.to)
-    if (!k && actorToExtension(l)) suggestions.push({ spot, kind: "actor-to-extension", label })
-    else if (!k) mistakes.push({ spot, kind: misplaced(l) ? "wrong-place" : "extra", label })
-    else if (k.line !== l.line) mistakes.push({ spot, kind: "wrong-type", label: pairLabel(k.from, k.to) })
-    else if (l.line !== "assoc" && l.from !== k.from)
-      mistakes.push({ spot, kind: "wrong-direction", label: pairLabel(k.from, k.to) })
+    if (!k && actorToExtension(l)) suggestions.push({ spot, kind: "actor-to-extension", label: pairLabel(l.from, l.to) })
+    else if (!k) mistakes.push(atPair(misplaced(l) ? "wrong-place" : "extra", l))
+    else if (k.line !== l.line) mistakes.push(atPair("wrong-type", k))
+    else if (l.line !== "assoc" && l.from !== k.from) mistakes.push(atPair("wrong-direction", k))
   }
   return { mistakes, suggestions }
 
