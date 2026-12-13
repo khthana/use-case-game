@@ -12,6 +12,9 @@ import { pairSpot, pieceSpot } from "./spot.js"
 /** @typedef {import("./run.js").Card} Card */
 /** @typedef {import("./run.js").Suggestion} Suggestion */
 
+/** ชนิดเส้นทั้งหมดในเฉลย @type {LineType[]} */
+export const LINE_TYPES = ["assoc", "include", "extend", "gen"]
+
 /** ชนิดการ์ดที่ควรอยู่บน diagram */
 export const DIAGRAM_KINDS = new Set(["actor", "uc", "include", "extend", "gen"])
 
@@ -80,7 +83,7 @@ export function checkBoard(scenario, pieces, lines) {
 
   /** เส้นในเฉลย ระบุด้วยตำแหน่งของคู่ @type {Map<string, {line: LineType, from: string, to: string, optional: boolean}>} */
   const keyLines = new Map()
-  for (const line of /** @type {LineType[]} */ (["assoc", "include", "extend", "gen"]))
+  for (const line of LINE_TYPES)
     for (const [from, to] of scenario.key[line]) keyLines.set(pairSpot(from, to), { line, from, to, optional: false })
   for (const [line, from, to] of scenario.optional.lines) {
     const spot = pairSpot(from, to)

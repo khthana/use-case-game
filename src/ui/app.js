@@ -2,6 +2,7 @@
 
 import { BOARD, BOUNDARY as BOX } from "../engine/board.js"
 import { browserStorage, hasPassed, loadRun, playerFrom, PRACTICE, recommendedLevel, saveRun } from "../engine/progress.js"
+import { SORT_BIN_NAMES } from "../engine/names.js"
 import { SORT_BINS, apply, palette, revealedSpots, sortResult } from "../engine/run.js"
 import { actorLook, sceneOf } from "../engine/scene.js"
 import { isPairSpot, pairSpot, spotPieces } from "../engine/spot.js"
@@ -46,16 +47,6 @@ const LINE_TYPES = [
   ["extend", "«extend»"],
   ["gen", "Generalization"],
 ]
-/** @type {Record<import("../engine/run.js").SortBin, [string, string]>} ชื่อกล่องและคำอธิบายสั้นในด่านคัดการ์ด */
-const BIN_NAMES = {
-  actor: ["Actor", "คนหรือระบบภายนอกที่มาใช้ระบบ"],
-  uc: ["Use Case", "เป้าหมายของ actor ที่ทำจบได้ในครั้งเดียว"],
-  include: ["ส่วนบังคับที่ใช้ร่วม «include»", "เกิดทุกครั้ง และใช้ร่วมกันหลาย use case"],
-  extend: ["ส่วนเสริมตามเงื่อนไข «extend»", "เกิดเฉพาะบางครั้ง"],
-  gen: ["ชนิดย่อย Generalization", "เป็นแบบหนึ่งของ use case อื่น"],
-  not: ["ไม่ใช่ use case", "ไม่ต้องวาดเป็นชิ้น: ขั้นตอนย่อย · งานในระบบ · UI · ตัวระบบเอง"],
-  offline: ["งานนอกระบบ", "ทำในโลกจริง ไม่ผ่านระบบ"],
-}
 /** @type {string[]} ลำดับการ์ดในกองที่สับไว้ครั้งเดียวตอนเปิดเกม */
 let deckOrder = []
 /** @type {string|null} การ์ดที่เลือกไว้ในด่านคัดการ์ด */
@@ -247,7 +238,7 @@ function renderSort() {
       </div>
       <div class="deck" aria-label="การ์ดที่ยังไม่ได้คัด">${deck.map((id) => chip(id, "")).join("") || '<span class="tip">คัดครบทุกใบแล้ว</span>'}</div>
       <div class="bins">${SORT_BINS.map((bin) => {
-        const [name, desc] = BIN_NAMES[bin]
+        const [name, desc] = SORT_BIN_NAMES[bin]
         const cards = deckOrder.filter((id) => run.sorted[id] === bin)
         return `<div class="bin" data-bin="${bin}">
           <h3>${esc(name)}</h3><p class="tip">${esc(desc)}</p>
@@ -266,8 +257,8 @@ function sortBubbleHtml(done) {
   if (!lastSorted || !result) return `<p>${esc(scene.intro.sort)}</p>${nudge}`
   const name = esc(item(lastSorted)?.text ?? lastSorted)
   const verdict = result.correct
-    ? `<p class="verdict right">ถูกแล้ว "${name}" อยู่ในกล่อง ${esc(BIN_NAMES[result.bin][0])}</p>`
-    : `<p class="verdict wrong">ยังไม่ใช่นะ "${name}" ควรอยู่ในกล่อง ${esc(BIN_NAMES[result.rightBin][0])}</p>`
+    ? `<p class="verdict right">ถูกแล้ว "${name}" อยู่ในกล่อง ${esc(SORT_BIN_NAMES[result.bin][0])}</p>`
+    : `<p class="verdict wrong">ยังไม่ใช่นะ "${name}" ควรอยู่ในกล่อง ${esc(SORT_BIN_NAMES[result.rightBin][0])}</p>`
   return `${verdict}<p>${esc(result.why)}</p>${nudge}`
 }
 

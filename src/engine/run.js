@@ -10,7 +10,8 @@ import { pairSpot } from "./spot.js"
  * @typedef {"sort"|"diagram"} Stage  ด่านคัดการ์ด หรือด่านประกอบ diagram
  * @typedef {"actor"|"uc"|"include"|"extend"|"gen"|"not"|"offline"} SortBin  กล่องในด่านคัดการ์ด
  * @typedef {{ correct: boolean, bin: SortBin, rightBin: SortBin, why: string }} SortResult
- * @typedef {{ id: string, text: string, kind: CardKind, why: string }} Card
+ * @typedef {{ id: string, text: string, kind: CardKind, why: string, debatable?: string }} Card
+ *   debatable: ข้อสังเกตของผู้ร่างว่าการ์ดนี้อาจถกเถียงได้อย่างไร ให้อาจารย์ตัดสินในตารางเฉลย (ไม่แสดงต่อ นศ.)
  * @typedef {"assoc"|"include"|"extend"|"gen"} LineType
  * @typedef {[string, string]} Pair
  * @typedef {{

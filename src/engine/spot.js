@@ -16,6 +16,15 @@ export function isPairSpot(spot) {
   return spot.startsWith("pair:")
 }
 
+/** id ในตำแหน่งที่เขียนมาจากภายนอก (เช่นคำใบ้เฉพาะโจทย์) หรือ null ถ้าไม่ตรงรูปแบบที่ตัวตรวจสร้าง @param {string} spot @returns {string[] | null} */
+export function parseSpot(spot) {
+  if (!/^(piece|pair):/.test(spot)) return null
+  const ids = spotPieces(spot)
+  if (ids.some((id) => !id || id.includes("|"))) return null
+  const canonical = ids.length === 1 && !isPairSpot(spot) ? pieceSpot(ids[0]) : ids.length === 2 ? pairSpot(ids[0], ids[1]) : null
+  return canonical === spot ? ids : null
+}
+
 /** id ของชิ้นที่อยู่ในตำแหน่งนั้น @param {string} spot @returns {string[]} */
 export function spotPieces(spot) {
   const rest = spot.slice(spot.indexOf(":") + 1)
