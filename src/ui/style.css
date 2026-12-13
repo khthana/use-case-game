@@ -172,6 +172,7 @@ svg.board {
 .piece .shirt { fill: #7cc4e8; }
 .piece .skin { fill: #f4c7a1; }
 .piece .coat { fill: #fff; }
+.piece .apron { fill: #fff3c4; stroke: var(--ink); stroke-width: 1.6; }
 .piece .tie { fill: var(--teal); stroke: var(--ink); stroke-width: 1.6; }
 .piece .hair { fill: var(--ink); }
 .piece .hair.dark { fill: #3b2a22; }

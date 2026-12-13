@@ -1,5 +1,6 @@
 // ข้อมูลทดสอบที่ใช้ร่วมกัน
 import clinicJson from "../scenarios/clinic.json"
+import shopJson from "../scenarios/shop.json"
 
 /** @typedef {import("../src/engine/run.js").Scenario} Scenario */
 /** @typedef {import("../src/engine/run.js").Command} Command */
@@ -7,6 +8,9 @@ import clinicJson from "../scenarios/clinic.json"
 
 /** โจทย์คลินิกตามไฟล์จริง (เริ่มที่ด่านคัดการ์ด) */
 export const clinic = /** @type {Scenario} */ (/** @type {unknown} */ (clinicJson))
+
+/** โจทย์ระดับ 2 ร้านขนมออนไลน์ตามไฟล์จริง */
+export const shop = /** @type {Scenario} */ (/** @type {unknown} */ (shopJson))
 
 /** คลินิกที่ข้ามด่านคัดการ์ด ใช้ทดสอบด่านประกอบ diagram — ชุดชิ้นส่วนมีการ์ดทุกใบ รวมการ์ดหลอก @type {Scenario} */
 export const clinicDiagramOnly = { ...clinic, stages: "diagram" }

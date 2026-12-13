@@ -3,7 +3,7 @@
 
 /** @typedef {import("./run.js").Scenario} Scenario */
 /** ผู้ใบ้: ตัวละครในฉากที่พูดคำใบ้และเฉลยจุด (art = ภาพตัวละคร) @typedef {{ name: string, role: string, art?: string }} Helper */
-/** ชุดของ actor แบบการ์ตูน: คนทั่วไป หมอ หรือระบบภายนอก @typedef {"person"|"doctor"|"machine"} Outfit */
+/** ชุดของ actor แบบการ์ตูน: คนทั่วไป หมอ คนในร้าน (ผ้ากันเปื้อน) หรือระบบภายนอก @typedef {"person"|"doctor"|"apron"|"machine"} Outfit */
 /**
  * @typedef {{
  *   heading: string,

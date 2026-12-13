@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 150">
+  <!-- หน้าร้านขนม: ป้ายร้าน ตู้โชว์เค้ก และกล่องพัสดุที่รอส่ง -->
+  <rect x="44" y="4" width="160" height="40" rx="8" fill="#fff" stroke="#23324a" stroke-width="2"/>
+  <path d="M64 30 q0 -14 10 -14 q10 0 10 14z" fill="#f7a8b8" stroke="#23324a" stroke-width="1.6"/>
+  <circle cx="74" cy="13" r="3" fill="#d0563e"/>
+  <text x="94" y="30" font-family="Mitr, sans-serif" font-size="14" font-weight="500" fill="#23324a">ขนมหวานใจ</text>
+  <rect x="4" y="66" width="170" height="80" rx="6" fill="#f7c48c" stroke="#23324a" stroke-width="2"/>
+  <rect x="14" y="74" width="150" height="40" rx="4" fill="#e8f4f8" stroke="#23324a" stroke-width="2"/>
+  <path d="M30 108 v-14 h24 v14z" fill="#fff" stroke="#23324a" stroke-width="1.6"/>
+  <path d="M30 98 h24" stroke="#f7a8b8" stroke-width="4"/>
+  <circle cx="42" cy="91" r="2.5" fill="#d0563e"/>
+  <path d="M74 108 q0 -16 14 -16 q14 0 14 16z" fill="#c98a5a" stroke="#23324a" stroke-width="1.6"/>
+  <path d="M120 108 v-10 h30 v10z" fill="#fff3c4" stroke="#23324a" stroke-width="1.6"/>
+  <text x="89" y="136" text-anchor="middle" font-family="Mitr, sans-serif" font-size="15" font-weight="500" fill="#23324a">หน้าร้าน</text>
+  <rect x="188" y="104" width="44" height="42" rx="3" fill="#e9a26b" stroke="#23324a" stroke-width="2"/>
+  <rect x="196" y="76" width="34" height="30" rx="3" fill="#f2b880" stroke="#23324a" stroke-width="2"/>
+  <path d="M210 104 v42 M213 76 v30" stroke="#23324a" stroke-width="1.4"/>
+</svg>

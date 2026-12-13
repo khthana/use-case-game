@@ -484,15 +484,22 @@ function cartoonActor(outfit) {
       el("path", { class: "face", d: "M-8 -27 v3 M8 -27 v3 M-6 -18 Q0 -14 6 -18" }),
       el("path", { class: "machine-slot", d: "M-12 4 H12 M-12 12 H4" }),
     ]
-  const doctor = outfit === "doctor"
+  const look = OUTFIT_LOOKS[outfit] ?? OUTFIT_LOOKS.person
   return [
     shadow,
-    el("path", { class: `actor-body ${doctor ? "coat" : "shirt"}`, d: "M-22,30 Q-22,-4 0,-6 Q22,-4 22,30Z" }),
-    ...(doctor ? [el("path", { class: "tie", d: "M-5,-4 L0,14 L5,-4" })] : []),
+    el("path", { class: `actor-body ${look.body}`, d: "M-22,30 Q-22,-4 0,-6 Q22,-4 22,30Z" }),
+    ...look.extras.map((d) => el("path", d)),
     el("circle", { class: "actor-body skin", cx: 0, cy: -24, r: 16 }),
-    el("path", { class: `hair ${doctor ? "dark" : ""}`, d: "M-16,-28 Q0,-48 16,-28 Q10,-38 0,-39 Q-10,-38 -16,-28Z" }),
+    el("path", { class: `hair ${look.hair}`, d: "M-16,-28 Q0,-48 16,-28 Q10,-38 0,-39 Q-10,-38 -16,-28Z" }),
     el("path", { class: "face", d: "M-6 -25 v2 M6 -25 v2 M-5 -17 Q0 -13 5 -17" }),
   ]
+}
+
+/** ชุดของคน: สีเสื้อ ชิ้นที่ใส่เพิ่ม และสีผม @type {Record<Exclude<import("../engine/scene.js").Outfit, "machine">, { body: string, extras: Record<string, string>[], hair: string }>} */
+const OUTFIT_LOOKS = {
+  person: { body: "shirt", extras: [], hair: "" },
+  doctor: { body: "coat", extras: [{ class: "tie", d: "M-5,-4 L0,14 L5,-4" }], hair: "dark" },
+  apron: { body: "shirt", extras: [{ class: "apron", d: "M-12,2 H12 V28 H-12Z M-12,2 L-18,-4 M12,2 L18,-4" }], hair: "" },
 }
 
 /** @param {PointerEvent} e @param {string} id */
