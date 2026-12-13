@@ -3,6 +3,7 @@
 
 import { DIAGRAM_KINDS, LINE_TYPES } from "./check.js"
 import { MISTAKE_NAMES } from "./names.js"
+import { hasSortStage } from "./run.js"
 import { parseSpot } from "./spot.js"
 
 /** @typedef {import("./run.js").Scenario} Scenario */
@@ -22,6 +23,7 @@ export function keyProblems(scenario) {
   /** @type {Map<string, string>} */
   const textOwner = new Map()
   const seenIds = new Set()
+  const sortsFirst = hasSortStage(scenario)
   for (const card of scenario.items) {
     if (seenIds.has(card.id)) problems.push(`การ์ด id "${card.id}" ซ้ำ`)
     seenIds.add(card.id)
@@ -29,6 +31,8 @@ export function keyProblems(scenario) {
     const owner = textOwner.get(text)
     if (owner && owner !== card.id) problems.push(`การ์ด "${owner}" กับ "${card.id}" มีข้อความเดียวกัน: "${card.text.trim()}"`)
     else textOwner.set(text, card.id)
+    if (card.kind === "decoy" && sortsFirst)
+      problems.push(`การ์ด "${card.id}" เป็นการ์ดหลอก แต่โจทย์นี้มีด่านคัดการ์ดซึ่งไม่มีกล่องให้วาง (ใช้ชนิด not หรือ offline แทน)`)
   }
 
   /** @param {string} where @param {string} id */

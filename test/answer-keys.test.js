@@ -101,6 +101,13 @@ describe("ตัวตรวจเฉลยจับเฉลยที่พั�
     expect(problems).toContain("book2")
   })
 
+  it("แจ้งการ์ดหลอกในโจทย์ที่มีด่านคัดการ์ด เพราะไม่มีกล่องให้วาง", () => {
+    /** @type {Scenario} */
+    const withDecoy = { ...clinic, items: [...clinic.items, { id: "fake", text: "การ์ดหลอกทดสอบ", kind: "decoy", why: "-" }] }
+    expect(keyProblems(withDecoy).join("\n")).toContain("fake")
+    expect(keyProblems({ ...withDecoy, stages: "diagram" })).toEqual([])
+  })
+
   it("แจ้งเส้นในเฉลยที่ต่อการ์ดซึ่งไม่ควรอยู่บน diagram", () => {
     /** @type {Scenario} */
     const bad = { ...clinic, key: { ...clinic.key, assoc: [...clinic.key.assoc, ["pt", "sys"]] } }

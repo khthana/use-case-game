@@ -20,6 +20,8 @@ export function actorLook(scenario) {
   return scenario.level <= 2 ? "cartoon" : "stick"
 }
 
+/** ฉากตามที่เขียนในไฟล์โจทย์: ทุกส่วนเว้นได้ (รวมคำพูดของแต่ละด่าน) @typedef {Partial<Omit<Scene, "intro">> & { intro?: Partial<Scene["intro"]> }} ScenarioScene */
+
 /** @param {Scenario} scenario @returns {Scene} */
 export function sceneOf(scenario) {
   const scene = scenario.scene ?? {}
@@ -28,9 +30,11 @@ export function sceneOf(scenario) {
     helper: scene.helper ?? { name: "พี่ผู้ช่วย", role: "ผู้ใบ้" },
     props: scene.props,
     outfits: scene.outfits ?? {},
-    intro: scene.intro ?? {
+    // โจทย์ที่ไม่มีด่านคัดการ์ดเขียนเฉพาะคำพูดของด่านประกอบ diagram ได้
+    intro: {
       sort: "อ่านเรื่องแล้วลองคัดการ์ดแต่ละใบดูนะ วางผิดก็ย้ายได้",
       diagram: "วางชิ้นบนกระดาน ลากเส้น แล้วเรียกให้พี่ตรวจได้เลย",
+      ...scene.intro,
     },
   }
 }
