@@ -2,5 +2,5 @@
   { "id": "clinic", "level": 1, "title": "คลินิกสุขใจ", "file": "clinic.json" },
   { "id": "shop", "level": 2, "title": "ร้านขนมหวานใจ", "file": "shop.json" },
   { "id": "shelter", "level": 3, "title": "บ้านอุ่นรัก ศูนย์รับเลี้ยงสัตว์", "file": "shelter.json" },
-  { "id": "hospital", "level": 4, "title": "โรงพยาบาล" }
+  { "id": "hospital", "level": 4, "title": "โรงพยาบาลเอกชนครบวงจร", "file": "hospital.json" }
 ]

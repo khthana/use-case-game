@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 150">
+  <!-- หน้าโรงพยาบาล: ตึกมีป้ายกากบาท ประตูกระจก และเตียงเข็น -->
+  <rect x="20" y="34" width="150" height="112" rx="4" fill="#fff" stroke="#23324a" stroke-width="2"/>
+  <rect x="62" y="8" width="66" height="34" rx="6" fill="#fff" stroke="#23324a" stroke-width="2"/>
+  <path d="M95 14 V36 M84 25 H106" stroke="#d0563e" stroke-width="7" stroke-linecap="round"/>
+  <rect x="34" y="52" width="26" height="22" rx="2" fill="#8fc3e8" stroke="#23324a" stroke-width="1.6"/>
+  <rect x="82" y="52" width="26" height="22" rx="2" fill="#8fc3e8" stroke="#23324a" stroke-width="1.6"/>
+  <rect x="130" y="52" width="26" height="22" rx="2" fill="#8fc3e8" stroke="#23324a" stroke-width="1.6"/>
+  <rect x="34" y="86" width="26" height="22" rx="2" fill="#8fc3e8" stroke="#23324a" stroke-width="1.6"/>
+  <rect x="130" y="86" width="26" height="22" rx="2" fill="#8fc3e8" stroke="#23324a" stroke-width="1.6"/>
+  <path d="M76 146 V96 H114 V146 M95 96 V146" fill="#cfe6f5" stroke="#23324a" stroke-width="2"/>
+  <rect x="182" y="112" width="60" height="12" rx="4" fill="#fff" stroke="#23324a" stroke-width="2"/>
+  <rect x="184" y="104" width="16" height="9" rx="3" fill="#8fc3e8" stroke="#23324a" stroke-width="1.6"/>
+  <path d="M190 124 V138 M234 124 V138" stroke="#23324a" stroke-width="2"/>
+  <circle cx="190" cy="142" r="4" fill="#23324a"/><circle cx="234" cy="142" r="4" fill="#23324a"/>
+</svg>

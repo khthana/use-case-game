@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 150">
+  <!-- พี่หัวหน้าเวร ผู้ใบ้ของโรงพยาบาล: ชุดพยาบาลสีฟ้า หมวกพยาบาล ถือแฟ้มประวัติ -->
+  <ellipse cx="62" cy="142" rx="36" ry="7" fill="#23324a22"/>
+  <path d="M30,140 Q30,84 62,80 Q94,84 94,140Z" fill="#8fc3e8" stroke="#23324a" stroke-width="2.2"/>
+  <path d="M52,84 L62,98 L72,84" fill="#fff" stroke="#23324a" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="62" cy="58" r="22" fill="#f4c7a1" stroke="#23324a" stroke-width="2.2"/>
+  <path d="M40,58 Q38,34 62,34 Q86,34 84,58 Q80,44 62,44 Q44,44 40,58Z" fill="#23324a"/>
+  <path d="M46,38 L48,26 H76 L78,38 Q62,32 46,38Z" fill="#fff" stroke="#23324a" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M62,28 V36 M58,32 H66" stroke="#d0563e" stroke-width="2.4"/>
+  <circle cx="55" cy="58" r="2" fill="#23324a"/><circle cx="69" cy="58" r="2" fill="#23324a"/>
+  <path d="M56,66 Q62,71 68,66" stroke="#23324a" stroke-width="2" fill="none"/>
+  <rect x="64" y="100" width="30" height="36" rx="3" fill="#f2c94c" stroke="#23324a" stroke-width="2" transform="rotate(-8 79 118)"/>
+  <path d="M71,110 H89 M71,117 H89 M71,124 H83" stroke="#23324a" stroke-width="1.6" transform="rotate(-8 79 118)"/>
+  <path d="M40,120 Q52,108 66,114" fill="none" stroke="#23324a" stroke-width="2"/>
+</svg>

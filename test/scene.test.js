@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { actorLook, sceneOf } from "../src/engine/scene.js"
-import { clinic, shelter, shop } from "./fixtures.js"
+import { clinic, hospital, shelter, shop } from "./fixtures.js"
 
 describe("ฉากของโจทย์", () => {
   it("actor เป็นตัวการ์ตูนในระดับ 1–2 และเป็น stick figure ในระดับ 3–4", () => {
@@ -31,6 +31,14 @@ describe("ฉากของโจทย์", () => {
     expect(scene.props).toMatch(/\.svg$/)
     expect(actorLook(shelter)).toBe("stick")
     expect(scene.intro.sort).toBeTruthy() // ไม่ได้เขียนคำพูดด่านคัดการ์ด ก็ยังได้คำพูดกลาง
+  })
+
+  it("ฉากโรงพยาบาลมีผู้ใบ้ประจำโรงพยาบาล และ actor เป็น stick figure", () => {
+    const scene = sceneOf(hospital)
+    expect(scene.helper.name).toBe("พี่หัวหน้าเวร")
+    expect(scene.helper.art).toMatch(/\.svg$/)
+    expect(scene.props).toMatch(/\.svg$/)
+    expect(actorLook(hospital)).toBe("stick")
   })
 
   it("โจทย์ที่ยังไม่มีฉากก็เล่นได้ด้วยฉากกลาง", () => {

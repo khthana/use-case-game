@@ -1,5 +1,6 @@
 // ข้อมูลทดสอบที่ใช้ร่วมกัน
 import clinicJson from "../scenarios/clinic.json"
+import hospitalJson from "../scenarios/hospital.json"
 import shelterJson from "../scenarios/shelter.json"
 import shopJson from "../scenarios/shop.json"
 
@@ -15,6 +16,9 @@ export const shop = /** @type {Scenario} */ (/** @type {unknown} */ (shopJson))
 
 /** โจทย์ระดับ 3 ศูนย์รับเลี้ยงสัตว์ตามไฟล์จริง: ไม่มีด่านคัดการ์ด ชุดชิ้นส่วนมีการ์ดหลอกปน */
 export const shelter = /** @type {Scenario} */ (/** @type {unknown} */ (shelterJson))
+
+/** โจทย์ระดับ 4 โรงพยาบาลตามไฟล์จริง: แปลงจาก slide ของอาจารย์ ไม่มีด่านคัดการ์ด */
+export const hospital = /** @type {Scenario} */ (/** @type {unknown} */ (hospitalJson))
 
 /** คลินิกที่ข้ามด่านคัดการ์ด ใช้ทดสอบด่านประกอบ diagram — ชุดชิ้นส่วนมีการ์ดทุกใบ รวมการ์ดหลอก @type {Scenario} */
 export const clinicDiagramOnly = { ...clinic, stages: "diagram" }
