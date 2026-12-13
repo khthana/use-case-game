@@ -19,3 +19,7 @@ npm run serve      # เปิดที่ http://localhost:5173
 ## ข้อสอบ Pre/Post-test
 
 `quiz/pre-post-test.json` เป็นข้อสอบปรนัย 12 ข้อเรื่อง use case diagram (ขนาดของ use case, actor, «include», «extend», Generalization และทิศลูกศร) พร้อมคำตอบที่ถูกและเหตุผลในทุกข้อ คำถามไม่ใช้ระบบเดียวกับโจทย์ในเกม นำเข้าได้ที่หน้า Pre/Post-test ของ CE-CodeClass ทั้ง Pre-test และ Post-test ใช้ข้อสอบชุดเดียวกัน `test/quiz.test.js` ตรวจว่าไฟล์ยังตรงกับรูปแบบที่ระบบนำเข้าได้
+
+## Playtest
+
+ก่อนแจก นศ. ให้ TA เล่นครบ 4 ระดับในโหมดฝึกตาม [playtest/README.md](playtest/README.md) แล้วกรอก [แบบสังเกต](playtest/observation-form.md)
