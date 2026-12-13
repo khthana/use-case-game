@@ -147,7 +147,9 @@ svg.board {
   display: block;
   width: 100%;
   height: auto;
-  max-height: calc(100vh - 350px);
+  /* เดิมเผื่อที่ไว้ 350px จนภาพถูกย่อไปกลางกรอบ ตัวอักษรเหลือ ~8px บนโน้ตบุ๊ก 1366×768
+     ตอนนี้เผื่อแค่หัวเรื่องกับแถบเครื่องมือ ให้เห็นกระดานทั้งแผ่นโดยไม่ต้องเลื่อน (ชุดชิ้นส่วนเลื่อนลงไปหยิบ) */
+  max-height: calc(100vh - 190px);
   background: #fff;
   touch-action: none;
   user-select: none;
@@ -213,6 +215,11 @@ a.level:hover { transform: translateY(-2px); }
 .status { font-size: 13px; color: var(--muted); }
 .status.done { color: var(--teal); font-weight: 400; }
 
+/* โน้ตบุ๊ก 1280–1440: เรื่องกับผู้ใบ้แคบลง ให้กระดานได้ที่กว้างขึ้น */
+@media (max-width: 1440px) {
+  .room { grid-template-columns: 215px minmax(0, 1fr) 215px; }
+  .helper-figure img { width: 96px; }
+}
 /* จอแคบลง (projector 1024 / notebook เล็ก): เรื่องของโจทย์ลงไปใต้กระดาน ผู้ใบ้ยังอยู่ข้างกระดาน */
 @media (max-width: 1180px) {
   .room { grid-template-columns: minmax(0, 1fr) 230px; grid-template-areas: "stage helper" "poster poster"; }
