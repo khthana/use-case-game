@@ -3,6 +3,7 @@
 import { BOARD, BOUNDARY as BOX } from "../engine/board.js"
 import { browserStorage, hasPassed, loadRun, playerFrom, PRACTICE, recommendedLevel, saveRun } from "../engine/progress.js"
 import { SORT_BINS, apply, palette, revealedSpots, sortResult } from "../engine/run.js"
+import { actorLook, sceneOf } from "../engine/scene.js"
 import { isPairSpot, pairSpot, spotPieces } from "../engine/spot.js"
 
 /** @typedef {import("../engine/run.js").RunState} RunState */
@@ -29,6 +30,8 @@ let screen = "select"
 
 /** @type {RunState} */
 let run
+/** ฉากของโจทย์ที่เปิดอยู่ @type {import("../engine/scene.js").Scene} */
+let scene
 /** @type {"move"|"link"} */
 let mode = "move"
 /** @type {string|null} ชิ้นแรกที่เลือกตอนลากเส้น */
@@ -59,7 +62,6 @@ let deckOrder = []
 let pickedCard = null
 /** @type {string|null} การ์ดที่วางล่าสุด เพื่อแสดงผลและเหตุผล */
 let lastSorted = null
-let showPass = false
 /** กระดานถูกแก้หลังตรวจครั้งล่าสุด — เลิกทำเครื่องหมายจุดผิดเก่า */
 let marksStale = false
 
@@ -87,6 +89,7 @@ async function route() {
   }
   const scenario = /** @type {Scenario} */ (await (await fetch(`scenarios/${entry.file}`)).json())
   run = loadRun(storage, player, scenario)
+  scene = sceneOf(scenario)
   screen = "play"
   resetView()
   render()
@@ -97,10 +100,17 @@ function resetView() {
   deckOrder = shuffle(run.scenario.items.map((c) => c.id), `${run.scenario.id}:${run.runNo}`)
   pickedCard = lastSorted = picked = selectedLine = null
   mode = "move"
-  showPass = marksStale = false
+  marksStale = false
 }
 
 const storage = browserStorage()
+
+/** บอกผลให้โปรแกรมอ่านหน้าจอ (กล่องคำพูดถูกวาดใหม่ทุกครั้ง จึงประกาศแยก) @param {string} message */
+function announce(message) {
+  const live = /** @type {HTMLElement} */ (document.getElementById("announcer"))
+  live.textContent = ""
+  requestAnimationFrame(() => (live.textContent = message))
+}
 
 /** @param {Command} cmd */
 function dispatch(cmd) {
@@ -109,10 +119,17 @@ function dispatch(cmd) {
   run = apply(run, cmd)
   if (cmd.type === "check" && run.checkNo > before) marksStale = false
   else if (run !== prev) marksStale = true
-  if (cmd.type === "check" && run.checkNo > before && run.passed) showPass = true
+  if (run.passed && !prev.passed) {
+    // ผ่านแล้วกระดานแก้ไม่ได้อีก: ปิดเครื่องมือเส้นและการลากเส้น
+    selectedLine = picked = null
+    mode = "move"
+  }
   if (cmd.type === "replay" && run !== prev) resetView()
   if (run !== prev) saveRun(storage, player, run)
   render()
+  if (cmd.type === "check" && run.lastCheck && run.checkNo > before)
+    announce(run.passed ? "ผ่านแล้ว" : `ตรวจรอบที่ ${run.checkNo}: ยังมี ${run.lastCheck.mistakes.length} จุดที่ไม่ถูก`)
+  if (cmd.type === "sort") announce(app.querySelector(".bubble .verdict")?.textContent ?? "")
 }
 
 /** @param {string} id */
@@ -168,6 +185,7 @@ function renderSelect() {
   app.innerHTML = `
     <section class="select">
       <h1>เกมฝึกสร้าง Use Case Diagram</h1>
+      <p>ช่วยคนในแต่ละที่ออกแบบระบบ จากเรื่องเล่าไปเป็น use case diagram</p>
       <p class="tip">เล่นตามลำดับจากง่ายไปยาก หรือเลือกโจทย์ไหนก็ได้</p>
       <ol class="levels">${catalog.map((c) => {
         const status = passed.has(c.id) ? '<span class="status done">ผ่านแล้ว</span>' : '<span class="status">ยังไม่ผ่าน</span>'
@@ -178,12 +196,40 @@ function renderSelect() {
     </section>`
 }
 
-function storyHtml() {
-  return `<article class="story">
+/**
+ * ฉากของโจทย์: หัวฉาก, ห้องที่มีเรื่องของโจทย์ (กระดาษบนผนัง) + พื้นที่เล่นกลางห้อง + ผู้ใบ้พร้อมกล่องคำพูด, และถาดด้านล่าง
+ * @param {{ stage: string, bubble: string, tray: string }} parts
+ */
+function sceneHtml({ stage, bubble, tray }) {
+  const checks = run.stage === "sort" ? "ด่านคัดการ์ด" : `ตรวจไป ${run.checkNo} รอบ`
+  return `
+    <section class="scene">
+      <header class="scene-head">
         <a class="back" href="#">← เลือกโจทย์</a>
-        <h1>โจทย์: ${esc(run.scenario.title)}</h1>
-        <p>${esc(run.scenario.story)}</p>
-      </article>`
+        <h1>${esc(scene.heading)}</h1>
+        <span class="pill">ระดับ ${run.scenario.level}/4 · ${checks}</span>
+      </header>
+      <div class="room ${run.stage}">
+        <div class="poster-wall">
+          <article class="poster">
+            <h2>โจทย์: ${esc(run.scenario.title)}</h2>
+            <p>${esc(run.scenario.story)}</p>
+          </article>
+          ${scene.props ? `<img class="props" src="scenarios/${esc(scene.props)}" alt="" />` : ""}
+        </div>
+        <div class="stage">${stage}</div>
+        <aside class="helper" aria-label="${esc(scene.helper.name)}">
+          <div class="bubble">${bubble}</div>
+          <span class="bubble-tail" aria-hidden="true"></span>
+          <div class="helper-figure">
+            ${scene.helper.art ? `<img src="scenarios/${esc(scene.helper.art)}" alt="" />` : ""}
+            <p><b>${esc(scene.helper.name)}</b><span>${esc(scene.helper.role)}</span></p>
+          </div>
+        </aside>
+      </div>
+      <div class="floor" aria-hidden="true"></div>
+    </section>
+    <section class="tray">${tray}</section>`
 }
 
 /** ด่านคัดการ์ด: คลิกการ์ด แล้วคลิกกล่อง (หรือลากวาง) ได้ผลทันทีต่อใบ */
@@ -192,13 +238,14 @@ function renderSort() {
   const chip = (/** @type {string} */ id, /** @type {string} */ cls) =>
     `<button class="card-chip ${cls} ${pickedCard === id ? "picked" : ""}" draggable="true" data-card="${id}">${esc(item(id)?.text ?? id)}</button>`
   const done = deck.length === 0
-  app.innerHTML = `
-    <section class="side">${storyHtml()}</section>
-    <section class="sort">
-      <h2>ด่านคัดการ์ด: แต่ละข้อความจากโจทย์เป็นอะไรใน use case diagram?</h2>
-      <p class="tip">คลิกการ์ด แล้วคลิกกล่อง (หรือลากการ์ดไปวาง) · คลิกการ์ดที่วางแล้วเพื่ออ่านเหตุผลหรือย้ายกล่อง</p>
-      <div class="deck">${deck.map((id) => chip(id, "")).join("") || '<span class="tip">วางครบทุกใบแล้ว</span>'}</div>
-      ${sortFeedbackHtml()}
+  const stage = `
+      <div class="toolbar">
+        <h2 class="stage-title">คัดการ์ด: แต่ละข้อความเป็นอะไรใน use case diagram?</h2>
+        <span class="spacer"></span>
+        <span class="tip">${done ? "" : `เหลืออีก ${deck.length} ใบ`}</span>
+        <button class="btn primary" data-finish-sort ${done ? "" : "disabled"}>ไปด่านประกอบ diagram</button>
+      </div>
+      <div class="deck" aria-label="การ์ดที่ยังไม่ได้คัด">${deck.map((id) => chip(id, "")).join("") || '<span class="tip">คัดครบทุกใบแล้ว</span>'}</div>
       <div class="bins">${SORT_BINS.map((bin) => {
         const [name, desc] = BIN_NAMES[bin]
         const cards = deckOrder.filter((id) => run.sorted[id] === bin)
@@ -206,22 +253,22 @@ function renderSort() {
           <h3>${esc(name)}</h3><p class="tip">${esc(desc)}</p>
           ${cards.map((id) => chip(id, sortResult(run, id)?.correct ? "right" : "wrong")).join("")}
         </div>`
-      }).join("")}</div>
-      <div class="sort-next">
-        <button class="btn primary" data-finish-sort ${done ? "" : "disabled"}>ไปด่านประกอบ diagram</button>
-        <span class="tip">${done ? "" : `เหลืออีก ${deck.length} ใบ`}</span>
-      </div>
-    </section>`
+      }).join("")}</div>`
+  const tray = `
+      <span class="tip">คลิกการ์ด แล้วคลิกกล่อง (หรือลากไปวาง) · คลิกการ์ดที่วางแล้วเพื่อฟังเหตุผลอีกครั้งหรือย้ายกล่อง</span>`
+  app.innerHTML = sceneHtml({ stage, bubble: sortBubbleHtml(done), tray })
 }
 
-function sortFeedbackHtml() {
+/** คำพูดของผู้ใบ้ในด่านคัดการ์ด: ผลของการ์ดใบที่วางล่าสุดพร้อมเหตุผล @param {boolean} done */
+function sortBubbleHtml(done) {
   const result = lastSorted && sortResult(run, lastSorted)
-  if (!lastSorted || !result) return '<p class="sort-feedback tip" aria-live="polite">วางการ์ดใบแรกเพื่อดูผล</p>'
+  const nudge = done ? '<p class="nudge">ครบทุกใบแล้ว ไปประกอบ diagram กันเลย</p>' : ""
+  if (!lastSorted || !result) return `<p>${esc(scene.intro.sort)}</p>${nudge}`
   const name = esc(item(lastSorted)?.text ?? lastSorted)
   const verdict = result.correct
-    ? `ถูก: "${name}" เป็น ${esc(BIN_NAMES[result.bin][0])}`
-    : `ยังไม่ใช่: "${name}" ควรอยู่ใน ${esc(BIN_NAMES[result.rightBin][0])}`
-  return `<p class="sort-feedback ${result.correct ? "right" : "wrong"}" aria-live="polite">${verdict} — ${esc(result.why)}</p>`
+    ? `<p class="verdict right">ถูกแล้ว "${name}" อยู่ในกล่อง ${esc(BIN_NAMES[result.bin][0])}</p>`
+    : `<p class="verdict wrong">ยังไม่ใช่นะ "${name}" ควรอยู่ในกล่อง ${esc(BIN_NAMES[result.rightBin][0])}</p>`
+  return `${verdict}<p>${esc(result.why)}</p>${nudge}`
 }
 
 /** กล่องของ element ที่มี data-bin @param {HTMLElement} el */
@@ -238,26 +285,10 @@ function render() {
   if (screen === "select") return renderSelect()
   if (run.stage === "sort") return renderSort()
   const pieces = palette(run).map((id) => /** @type {import("../engine/run.js").Card} */ (item(id)))
-
-  app.innerHTML = `
-    <section class="side">
-      ${storyHtml()}
-      <section class="palette">
-        <h2>ชุดชิ้นส่วน</h2>
-        ${pieces.length ? "" : '<p class="tip">วางครบทุกชิ้นแล้ว</p>'}
-        <ul>${pieces
-          .map(
-            (i) =>
-              `<li><button class="chip ${i.kind === "actor" ? "actor" : ""}" data-place="${i.id}">${i.kind === "actor" ? "Actor: " : ""}${esc(i.text)}</button></li>`,
-          )
-          .join("")}</ul>
-      </section>
-    </section>
-    <section class="board-wrap">
+  const stage = `
       <div class="toolbar">
         <button class="btn" data-mode="move" aria-pressed="${mode === "move"}">ย้ายชิ้น</button>
         <button class="btn" data-mode="link" aria-pressed="${mode === "link"}">ลากเส้น</button>
-        ${run.passed ? '<button class="btn primary" data-replay>เล่นใหม่</button>' : '<button class="btn primary" data-check>ตรวจ</button>'}
         <span class="tip">${
           mode === "link"
             ? picked
@@ -265,13 +296,15 @@ function render() {
               : "คลิกชิ้นแรก แล้วคลิกชิ้นที่สองเพื่อต่อเส้น · คลิกที่เส้นเพื่อเลือกชนิด"
             : "ลากชิ้นเพื่อย้าย · กด × เพื่อเอาชิ้นออก · คลิกที่เส้นเพื่อเลือกชนิด"
         }</span>
+        <span class="spacer"></span>
+        ${run.passed ? "" : `<button class="btn primary" data-check>ให้${esc(scene.helper.name)}ตรวจ</button>`}
       </div>
       ${lineToolsHtml()}
-      <div id="board"></div>
-      ${feedbackHtml()}
-    </section>
-    ${showPass ? passHtml() : ""}
-  `
+      <div class="whiteboard"><div id="board"></div></div>`
+  const tray = `
+      <span class="tray-label">ชุดชิ้นส่วน (คลิกเพื่อวางบนกระดาน):</span>
+      ${pieces.map((i) => `<button class="tile ${i.kind === "actor" ? "actor" : ""}" data-place="${i.id}">${i.kind === "actor" ? "Actor: " : ""}${esc(i.text)}</button>`).join("") || '<span class="tip">วางครบทุกชิ้นแล้ว</span>'}`
+  app.innerHTML = sceneHtml({ stage, bubble: diagramBubbleHtml(), tray })
   renderBoard()
 }
 
@@ -301,27 +334,29 @@ function renderBoard() {
   holder.replaceChildren(boardSvg(new Set(mistakes.flatMap((m) => spotPieces(m.spot))), new Set(mistakes.map((m) => m.spot))))
 }
 
-function feedbackHtml() {
+/** คำพูดของผู้ใบ้ในด่านประกอบ diagram: คำทักทาย, ผลรอบตรวจล่าสุด (คำใบ้/เฉลยจุด) หรือการผ่าน */
+function diagramBubbleHtml() {
   const check = run.lastCheck
-  if (!check) return ""
-  const head = check.passed
-    ? `ตรวจรอบที่ ${check.checkNo}: ไม่พบจุดผิด`
-    : `ตรวจรอบที่ ${check.checkNo}: พบ ${check.mistakes.length} จุดที่ยังไม่ถูก`
-  const suggestions = check.suggestions.length
-    ? `<h3>ข้อแนะนำ (ไม่บังคับ)</h3><ul class="suggestions">${check.suggestions
-        .map((s) => `<li>${esc(suggestionText(s))}</li>`)
-        .join("")}</ul>`
-    : ""
-  return `<section class="feedback">
-    <h2>${head}</h2>
+  if (run.passed)
+    return `<p class="passed">ผ่านแล้ว!</p>
+      <p>diagram ของ${esc(run.scenario.title)} ถูกครบทุกจุด · ตรวจทั้งหมด ${run.checkNo} รอบ · ใช้เฉลยจุด ${revealedSpots(run).length} จุด</p>
+      ${suggestionsHtml()}
+      <div class="bubble-actions"><button class="btn primary" data-replay>เล่นใหม่</button><a class="btn" href="#">เลือกโจทย์อื่น</a></div>`
+  if (!check) return `<p>${esc(scene.intro.diagram)}</p>`
+  return `<p class="check-head">ตรวจรอบที่ ${check.checkNo}: ยังมี ${check.mistakes.length} จุดที่ไม่ถูก${marksStale ? " (แก้กระดานแล้ว กดตรวจอีกรอบได้)" : ""}</p>
     <ul class="mistakes">${check.mistakes
       .map(
-        (m) => `<li>${esc(message(m))}
-          <p class="${m.feedback.type}">${m.feedback.type === "reveal" ? "" : "คำใบ้: "}${esc(m.feedback.text)}</p></li>`,
+        (m) => `<li><span class="where">${esc(message(m))}</span>
+          <span class="${m.feedback.type}"><span class="tag">${m.feedback.type === "reveal" ? "เฉลยจุด" : "คำใบ้"}</span>${esc(m.feedback.text)}</span></li>`,
       )
       .join("")}</ul>
-    ${suggestions}
-  </section>`
+    ${suggestionsHtml()}`
+}
+
+function suggestionsHtml() {
+  const list = run.lastCheck?.suggestions ?? []
+  if (!list.length) return ""
+  return `<p class="sub">ข้อแนะนำ (ไม่บังคับ)</p><ul class="suggestions">${list.map((s) => `<li>${esc(suggestionText(s))}</li>`).join("")}</ul>`
 }
 
 /** @param {Mistake} m */
@@ -345,20 +380,6 @@ function message(m) {
 function suggestionText(s) {
   if (s.kind === "actor-to-extension") return `actor ควรต่อกับ use case หลัก ไม่ใช่ส่วนที่ extend โดยตรง: ${s.label}`
   return isPairSpot(s.spot) ? `อาจเพิ่มเส้นระหว่าง ${s.label}` : `อาจเพิ่ม "${s.label}"`
-}
-
-function passHtml() {
-  return `<div class="pass" role="dialog" aria-modal="true" aria-labelledby="pass-title">
-    <div class="pass-card">
-      <h2 id="pass-title">ผ่าน</h2>
-      <p>ตรวจทั้งหมด ${run.checkNo} รอบ · ใช้เฉลยจุด ${revealedSpots(run).length} จุด</p>
-      <div class="pass-actions">
-        <button class="btn" data-close-pass>ดู diagram ต่อ</button>
-        <button class="btn primary" data-replay>เล่นใหม่</button>
-        <a class="btn" href="#">เลือกโจทย์อื่น</a>
-      </div>
-    </div>
-  </div>`
 }
 
 /** @param {Set<string>} wrong @param {Set<string>} wrongPairs */
@@ -429,12 +450,14 @@ function pieceSvg(p, wrong) {
   })
   let rx = UC_RX
   if (isActor(p.id)) {
-    g.append(
-      el("rect", { class: "hit-area", x: -40, y: -52, width: 80, height: 104 }),
-      el("circle", { class: "actor-body", cx: 0, cy: -38, r: 11 }),
-      el("path", { class: "actor-limb", d: "M0 -27 V2 M-18 -16 H18 M0 2 L-14 24 M0 2 L14 24" }),
-      text(card?.text ?? p.id, { x: 0, y: 44, "text-anchor": "middle" }),
-    )
+    g.append(el("rect", { class: "hit-area", x: -40, y: -52, width: 80, height: 104 }))
+    if (actorLook(run.scenario) === "cartoon") g.append(...cartoonActor(scene.outfits[p.id] ?? "person"))
+    else
+      g.append(
+        el("circle", { class: "actor-body", cx: 0, cy: -38, r: 11 }),
+        el("path", { class: "actor-limb", d: "M0 -27 V2 M-18 -16 H18 M0 2 L-14 24 M0 2 L14 24" }),
+      )
+    g.append(text(card?.text ?? p.id, { x: 0, y: 48, "text-anchor": "middle" }))
     rx = 30
   } else {
     g.append(
@@ -457,6 +480,28 @@ function pieceSvg(p, wrong) {
     if ((e.key === "Enter" || e.key === " ") && mode === "link") linkClick(p.id)
   })
   return g
+}
+
+/** actor แบบตัวการ์ตูน (ระดับ 1–2) จุดยืนอยู่ที่ (0, 0) @param {import("../engine/scene.js").Outfit} outfit */
+function cartoonActor(outfit) {
+  const shadow = el("ellipse", { class: "shadow", cx: 0, cy: 32, rx: 26, ry: 6 })
+  if (outfit === "machine")
+    return [
+      shadow,
+      el("rect", { class: "actor-body machine", x: -26, y: -44, width: 52, height: 70, rx: 10 }),
+      el("rect", { class: "machine-screen", x: -17, y: -35, width: 34, height: 24, rx: 4 }),
+      el("path", { class: "face", d: "M-8 -27 v3 M8 -27 v3 M-6 -18 Q0 -14 6 -18" }),
+      el("path", { class: "machine-slot", d: "M-12 4 H12 M-12 12 H4" }),
+    ]
+  const doctor = outfit === "doctor"
+  return [
+    shadow,
+    el("path", { class: `actor-body ${doctor ? "coat" : "shirt"}`, d: "M-22,30 Q-22,-4 0,-6 Q22,-4 22,30Z" }),
+    ...(doctor ? [el("path", { class: "tie", d: "M-5,-4 L0,14 L5,-4" })] : []),
+    el("circle", { class: "actor-body skin", cx: 0, cy: -24, r: 16 }),
+    el("path", { class: `hair ${doctor ? "dark" : ""}`, d: "M-16,-28 Q0,-48 16,-28 Q10,-38 0,-39 Q-10,-38 -16,-28Z" }),
+    el("path", { class: "face", d: "M-6 -25 v2 M6 -25 v2 M-5 -17 Q0 -13 5 -17" }),
+  ]
 }
 
 /** @param {PointerEvent} e @param {string} id */
@@ -532,10 +577,6 @@ app.addEventListener("click", (e) => {
   }
   if (t.closest("[data-check]")) return dispatch({ type: "check" })
   if (t.closest("[data-replay]")) return dispatch({ type: "replay" })
-  if (t.closest("[data-close-pass]")) {
-    showPass = false
-    return render()
-  }
 })
 
 /** @param {SVGSVGElement} svg @param {PointerEvent} e */

@@ -19,7 +19,8 @@ import { pairSpot } from "./spot.js"
  *   items: Card[],
  *   key: { assoc: Pair[], include: Pair[], extend: Pair[], gen: Pair[], separateSessions: Pair[] },
  *   optional: { pieces: string[], lines: [LineType, string, string][] },
- *   hints?: Record<string, Partial<Record<MistakeKind, string>>>
+ *   hints?: Record<string, Partial<Record<MistakeKind, string>>>,
+ *   scene?: Partial<import("./scene.js").Scene>
  * }} Scenario
  *   hints: คำใบ้เฉพาะโจทย์ ต่อตำแหน่ง → ชนิดจุดผิด (ทับคำใบ้กลาง)
  * @typedef {{ id: string, x: number, y: number }} Piece

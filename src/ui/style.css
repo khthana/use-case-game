@@ -1,164 +1,226 @@
-/* หน้าตาชั่วคราวของ #2 — แนว "โลกของโจทย์" เต็มรูปอยู่ในตั๋วหน้าตาฉากคลินิก */
+/* แนว "โลกของโจทย์": ฉากภาพประกอบต่อโจทย์ กระดานอยู่ในฉาก ผู้ใบ้พูดผ่านกล่องคำพูด
+   ฟอนต์ Mitr · พื้นครีม/ฟ้าอ่อน · เส้นเข้ม · ปุ่มเขียวหัวเป็ด */
 :root {
   --ink: #23324a;
-  --paper: #fbf6ec;
-  --sky: #e6f0f5;
+  --paper: #fdf3e4;
+  --sky: #bfe6f2;
+  --sky-low: #e4f5f7;
   --reveal-bg: #fff4d6;
   --reveal-edge: #e0a800;
-  --teal: #1f7a6d;
-  --red: #c0392b;
-  --muted: #6b778a;
+  --teal: #22796b;
+  --teal-deep: #1f5f55;
+  --red: #d0563e;
+  --muted: #46546a;
+  --wood: #8a5a3c;
+  --wood-deep: #6b432c;
+  --floor: #e7c9a0;
+  --lift: 0 4px 0 #23324a22;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  font-family: "Mitr", system-ui, sans-serif;
-  font-weight: 300;
-  color: var(--ink);
-  background: var(--sky);
-}
-#app {
-  display: grid;
-  grid-template-columns: 300px 1fr;
-  gap: 16px;
-  padding: 16px;
-  min-height: 100vh;
-}
-.side { display: flex; flex-direction: column; gap: 12px; }
-.story {
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 6px;
-  padding: 12px 14px;
-  font-size: 14px;
-  line-height: 1.6;
-}
-.story h1 { font-size: 18px; font-weight: 500; margin: 0 0 6px; }
-.palette h2, .feedback h2 { font-size: 15px; font-weight: 500; margin: 0 0 6px; }
-.palette ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.chip {
-  font: inherit;
-  font-size: 14px;
+  font: 300 16px/1.55 "Mitr", system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  padding: 4px 12px;
-  cursor: pointer;
 }
-.chip.actor { border-radius: 4px; }
-.chip:hover { background: #fff; }
-.board-wrap { display: flex; flex-direction: column; gap: 10px; }
-.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#app { min-height: 100vh; }
+.tip { font-size: 13px; color: var(--muted); }
+.spacer { flex: 1; }
+.back { font-size: 14px; color: var(--muted); }
+
+/* ปุ่ม */
 .btn {
   font: inherit;
+  font-weight: 400;
   font-size: 15px;
   border: 2px solid var(--ink);
-  border-radius: 6px;
+  border-radius: 12px;
   padding: 6px 14px;
-  background: var(--paper);
+  background: #fff;
   color: var(--ink);
   cursor: pointer;
+  box-shadow: 0 3px 0 #23324a33;
 }
-.btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-.btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 400; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.tip { font-size: 13px; color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 500; font-size: 17px; padding: 9px 20px; box-shadow: 0 4px 0 var(--teal-deep); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #23324a33; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn.small { padding: 3px 9px; font-size: 13px; border-radius: 9px; }
+a.btn { text-decoration: none; display: inline-block; }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+/* ฉาก */
+.scene { background: linear-gradient(var(--sky), var(--sky-low) 70%); padding: 14px max(2vw, 12px) 0; }
+.scene-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.scene-head h1 { font-weight: 500; font-size: clamp(22px, 2.6vw, 32px); line-height: 1.15; margin: 0; flex: 1; }
+.pill { background: #fff; border-radius: 999px; padding: 5px 14px; font-weight: 400; box-shadow: var(--lift); white-space: nowrap; }
+.room {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 260px;
+  grid-template-areas: "poster stage helper";
+  gap: 16px;
+  align-items: end;
+  margin-top: 8px;
+}
+.poster {
+  background: #fffdf7;
+  padding: 16px 16px 14px;
+  border-radius: 4px;
+  box-shadow: 0 6px 0 #23324a1f;
+  transform: rotate(-1.2deg);
+  position: relative;
+  font-size: 14px;
+  line-height: 1.65;
+  max-height: calc(100vh - 200px);
+  overflow: auto;
+}
+.poster::before { content: ""; position: absolute; top: -9px; left: 50%; width: 70px; height: 20px; margin-left: -35px; background: #f2d27a99; transform: rotate(2deg); }
+.poster h2 { font-size: 17px; font-weight: 500; margin: 0 0 6px; }
+.poster p { margin: 0; }
+.stage { grid-area: stage; align-self: start; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-bottom: 18px; }
+.stage-title { font-size: 18px; font-weight: 500; margin: 0; }
+.helper { grid-area: helper; display: flex; flex-direction: column; justify-content: flex-end; }
+.bubble {
+  background: #fff;
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: var(--lift);
+  position: relative;
+  font-size: 15px;
+  max-height: calc(100vh - 350px);
+  min-height: 90px;
+  overflow: auto;
+}
+.helper-figure { display: flex; align-items: flex-end; gap: 6px; margin-top: 2px; }
+.helper-figure img { width: 120px; height: auto; display: block; }
+.helper-figure p { margin: 0 0 16px; display: flex; flex-direction: column; line-height: 1.3; }
+.helper-figure b { font-weight: 500; font-size: 18px; }
+.helper-figure span { color: var(--muted); font-size: 14px; }
+.poster-wall { grid-area: poster; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.props { width: 100%; max-width: 200px; display: block; margin-bottom: -6px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bubble p { margin: 0 0 8px; }
+.bubble p:last-child { margin-bottom: 0; }
+.verdict { font-weight: 500; }
+.verdict.right, .passed { color: var(--teal); }
+.verdict.wrong { color: var(--red); }
+.passed { font-size: 26px; font-weight: 500; }
+.nudge { color: var(--teal); font-weight: 400; }
+.check-head { font-weight: 500; }
+.bubble .sub { font-weight: 400; margin-top: 10px; }
+.mistakes, .suggestions { margin: 0; padding-left: 18px; }
+.mistakes li { margin: 0 0 10px; }
+.mistakes .where { display: block; font-weight: 400; }
+.mistakes .hint, .mistakes .reveal { display: block; margin-top: 2px; }
+.mistakes .hint { background: #e8f4f8; border-left: 3px solid #7cc4e8; border-radius: 6px; padding: 4px 8px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 500; border-radius: 999px; padding: 0 8px; margin-right: 6px; background: #fff; border: 1.5px solid currentColor; }
+.mistakes .reveal { background: var(--reveal-bg); border-left: 3px solid var(--reveal-edge); border-radius: 6px; padding: 4px 8px; }
+.suggestions { color: var(--muted); font-size: 14px; }
+.bubble-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.bubble-tail { width: 0; height: 0; margin-left: 46px; border: 13px solid transparent; border-top-color: #fff; border-bottom: 0; }
+
+.floor { height: 26px; background: var(--floor); border-top: 6px solid #d3ae7e; }
+
+/* กระดานบนผนัง */
+.whiteboard { background: #fff; border: 10px solid var(--wood); border-radius: 8px; box-shadow: 0 10px 0 var(--wood-deep); }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.line-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; background: #fff; border-radius: 12px; padding: 6px 10px; box-shadow: var(--lift); }
+
+/* ถาดด้านล่าง */
+.tray { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px max(2vw, 12px) 20px; }
+.tray-label { font-weight: 400; }
+.tile {
+  font: inherit;
+  font-weight: 400;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 7px 14px;
+  box-shadow: 0 4px 0 #23324a2a;
+  cursor: pointer;
+}
+.tile.actor { background: #ffd9c7; }
+.tile:hover { transform: translateY(-2px); }
+
 svg.board {
   display: block;
   width: 100%;
   height: auto;
-  max-height: calc(100vh - 220px);
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 6px;
+  max-height: calc(100vh - 350px);
+  background: #fff;
   touch-action: none;
   user-select: none;
 }
-.boundary { fill: #fff; stroke: var(--ink); stroke-width: 2; }
-.boundary-label { font-size: 14px; font-weight: 500; fill: var(--ink); }
-.piece { cursor: grab; }
-.hit-area { fill: transparent; }
-.piece text { font-size: 14px; fill: var(--ink); pointer-events: none; }
-.piece ellipse, .piece .actor-body { fill: #fff; stroke: var(--ink); stroke-width: 2; }
-.piece .actor-limb { stroke: var(--ink); stroke-width: 2; fill: none; }
-.piece.picked ellipse, .piece.picked .actor-body { stroke: var(--teal); stroke-width: 3; }
-.piece.wrong ellipse, .piece.wrong .actor-body { stroke: var(--red); stroke-width: 3; }
-.remove { cursor: pointer; }
-.remove circle { fill: var(--paper); stroke: var(--muted); }
-.remove text { font-size: 12px; fill: var(--muted); pointer-events: none; }
+.boundary { fill: #f3fbf9; stroke: var(--ink); stroke-width: 2; }
+.boundary-label { font-size: 15px; font-weight: 500; fill: var(--ink); }
 .line { stroke: var(--ink); stroke-width: 2; }
 .line.include, .line.extend { stroke-dasharray: 7 5; }
 .line.wrong { stroke: var(--red); stroke-dasharray: 6 4; }
 .arrow-open { fill: none; stroke: var(--ink); stroke-width: 1.6; }
 .arrow-gen { fill: #fff; stroke: var(--ink); stroke-width: 1.6; }
-.stereotype { font-size: 12px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.stereotype { font-size: 13px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
 .line.selected { stroke: var(--teal); stroke-width: 3; }
-.line-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 14px; }
-.btn.small { padding: 3px 8px; font-size: 13px; }
-.feedback h3 { font-size: 14px; font-weight: 500; margin: 10px 0 4px; }
-.suggestions { color: var(--muted); }
-.mistakes .hint, .mistakes .reveal { margin: 2px 0 6px; padding: 4px 10px; border-radius: 8px; font-size: 14px; }
-.mistakes .hint { background: var(--sky); }
-.mistakes .reveal { background: var(--reveal-bg); border-left: 3px solid var(--reveal-edge); }
 .line-hit { stroke: transparent; stroke-width: 14; cursor: pointer; }
-.feedback {
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 6px;
-  padding: 10px 14px;
-  font-size: 14px;
-}
-.feedback ul { margin: 0; padding-left: 18px; }
-.feedback li { margin: 3px 0; }
-.pass {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgb(35 50 74 / 0.45);
-}
-.pass-card {
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  padding: 24px 32px;
-  text-align: center;
-  min-width: 280px;
-}
-.pass-card h2 { font-weight: 500; margin: 0 0 8px; font-size: 26px; color: var(--teal); }
-@media (max-width: 900px) { #app { grid-template-columns: 1fr; } }
+
+/* ชิ้นบนกระดาน */
+.piece { cursor: grab; }
+.hit-area { fill: transparent; }
+.piece text { font-size: 15px; font-weight: 400; fill: var(--ink); pointer-events: none; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+.piece ellipse:not(.shadow), .piece .actor-body { fill: #fff; stroke: var(--ink); stroke-width: 2.2; }
+.piece .shadow { fill: #23324a22; }
+.piece .shirt { fill: #7cc4e8; }
+.piece .skin { fill: #f4c7a1; }
+.piece .coat { fill: #fff; }
+.piece .tie { fill: var(--teal); stroke: var(--ink); stroke-width: 1.6; }
+.piece .hair { fill: var(--ink); }
+.piece .hair.dark { fill: #3b2a22; }
+.piece .face { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.piece .machine { fill: #d9e6ee; }
+.piece .machine-screen { fill: #fff; stroke: var(--ink); stroke-width: 1.8; }
+.piece .machine-slot { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.piece .actor-limb { stroke: var(--ink); stroke-width: 2.2; fill: none; }
+.piece.picked ellipse:not(.shadow), .piece.picked .actor-body { stroke: var(--teal); stroke-width: 3.5; }
+.piece.wrong ellipse:not(.shadow), .piece.wrong .actor-body { stroke: var(--red); stroke-width: 3.5; }
+.remove { cursor: pointer; }
+.remove circle { fill: #fff; stroke: var(--muted); }
+.remove text { font-size: 12px; fill: var(--muted); pointer-events: none; stroke: none; }
 
 /* ด่านคัดการ์ด */
-.sort { display: flex; flex-direction: column; gap: 10px; }
-.sort h2 { font-size: 17px; font-weight: 500; margin: 0; }
-.deck { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; padding: 10px; background: var(--paper); border: 2px dashed var(--ink); border-radius: 10px; }
-.bins { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
-.bin { background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 8px; min-height: 110px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; cursor: pointer; }
+.deck { display: flex; flex-wrap: wrap; gap: 8px; min-height: 48px; padding: 12px; background: #ffffffb3; border: 2px dashed var(--ink); border-radius: 14px; }
+.bins { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.bin { background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 10px; min-height: 92px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; cursor: pointer; box-shadow: var(--lift); }
 .bin h3 { font-size: 14px; font-weight: 500; margin: 0; width: 100%; }
-.bin .tip { margin: 0 0 4px; width: 100%; font-size: 12px; }
-.card-chip { font: inherit; font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); cursor: grab; }
-.card-chip.picked { outline: 3px solid var(--teal); }
+.bin .tip { margin: 0 0 4px; width: 100%; font-size: 13px; line-height: 1.4; }
+.card-chip { font: inherit; font-size: 14px; font-weight: 400; padding: 5px 11px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; color: var(--ink); cursor: grab; box-shadow: 0 3px 0 #23324a22; }
+.card-chip.picked { outline: 3px solid var(--teal); outline-offset: 1px; }
 .card-chip.right { border-color: var(--teal); background: #e3f3ef; }
 .card-chip.wrong { border-color: var(--red); background: #fbe7e4; }
-.sort-feedback { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--paper); }
-.sort-feedback.right { border-left: 4px solid var(--teal); }
-.sort-feedback.wrong { border-left: 4px solid var(--red); }
-.sort-next { display: flex; align-items: center; gap: 10px; }
 
 /* โหมดฝึก และหน้าเลือกโจทย์ */
 .practice-banner { margin: 0; padding: 8px 16px; background: var(--reveal-bg); border-bottom: 2px solid var(--reveal-edge); text-align: center; font-size: 14px; }
-.select { grid-column: 1 / -1; max-width: 640px; margin: 0 auto; width: 100%; }
-.select h1 { font-size: 24px; font-weight: 500; margin: 8px 0 4px; }
-.levels { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.level { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border: 2px solid var(--ink); border-radius: 10px; color: var(--ink); text-decoration: none; }
-a.level:hover { background: var(--paper); }
-.level.soon { opacity: 0.55; border-style: dashed; }
+.select { max-width: 680px; margin: 0 auto; padding: 32px 16px; }
+.select h1 { font-size: clamp(26px, 3vw, 36px); font-weight: 500; margin: 0 0 4px; }
+.select > p { margin: 0 0 4px; }
+.levels { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.level { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; color: var(--ink); text-decoration: none; box-shadow: var(--lift); }
+a.level:hover { transform: translateY(-2px); }
+.level.soon { opacity: 0.55; border-style: dashed; box-shadow: none; }
 .level-no { font-weight: 500; white-space: nowrap; }
 .level-title { flex: 1; }
 .badge { background: var(--teal); color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; }
 .status { font-size: 13px; color: var(--muted); }
 .status.done { color: var(--teal); font-weight: 400; }
-.back { display: inline-block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-.pass-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-a.btn { text-decoration: none; display: inline-block; }
+
+/* จอแคบลง (projector 1024 / notebook เล็ก): เรื่องของโจทย์ลงไปใต้กระดาน ผู้ใบ้ยังอยู่ข้างกระดาน */
+@media (max-width: 1180px) {
+  .room { grid-template-columns: minmax(0, 1fr) 230px; grid-template-areas: "stage helper" "poster poster"; }
+  .poster { transform: none; max-height: none; }
+  .props { display: none; }
+  /* ด่านคัดการ์ดต้องอ่านเรื่องก่อนคัด: เรื่องอยู่บนสุดคู่กับผู้ใบ้ */
+  .room.sort { grid-template-columns: minmax(0, 1fr) 260px; grid-template-areas: "poster helper" "stage stage"; }
+}
+@media (max-width: 760px) {
+  .room { grid-template-columns: 1fr; grid-template-areas: "poster" "stage" "helper"; }
+  .helper-figure { max-width: 180px; }
+}

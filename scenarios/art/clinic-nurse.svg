@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 150">
+  <!-- พี่พยาบาล ผู้ใบ้ของฉากคลินิก -->
+  <ellipse cx="62" cy="142" rx="36" ry="7" fill="#23324a22"/>
+  <path d="M30,140 Q30,84 62,80 Q94,84 94,140Z" fill="#f7a8b8" stroke="#23324a" stroke-width="2.2"/>
+  <path d="M52,84 L62,104 L72,84" fill="#fff" stroke="#23324a" stroke-width="1.6"/>
+  <circle cx="62" cy="58" r="22" fill="#f4c7a1" stroke="#23324a" stroke-width="2.2"/>
+  <path d="M40,54 Q62,24 84,54 Q78,38 62,36 Q46,38 40,54Z" fill="#23324a"/>
+  <rect x="50" y="31" width="24" height="9" rx="3" fill="#fff" stroke="#23324a" stroke-width="1.6"/>
+  <path d="M60,35.5 h4 M62,33.5 v4" stroke="#d0563e" stroke-width="1.4"/>
+  <circle cx="55" cy="58" r="2" fill="#23324a"/><circle cx="69" cy="58" r="2" fill="#23324a"/>
+  <path d="M56,66 Q62,71 68,66" stroke="#23324a" stroke-width="2" fill="none"/>
+</svg>
