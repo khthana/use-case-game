@@ -199,7 +199,7 @@ svg.board {
 .card-chip.wrong { border-color: var(--red); background: #fbe7e4; }
 
 /* โหมดฝึก และหน้าเลือกโจทย์ */
-.practice-banner { margin: 0; padding: 8px 16px; background: var(--reveal-bg); border-bottom: 2px solid var(--reveal-edge); text-align: center; font-size: 14px; }
+.banner { margin: 0; padding: 8px 16px; background: var(--reveal-bg); border-bottom: 2px solid var(--reveal-edge); text-align: center; font-size: 14px; }
 .select { max-width: 680px; margin: 0 auto; padding: 32px 16px; }
 .select h1 { font-size: clamp(26px, 3vw, 36px); font-weight: 500; margin: 0 0 4px; }
 .select > p { margin: 0 0 4px; }

@@ -36,6 +36,38 @@ export function browserStorage() {
   }
 }
 
+/**
+ * ผลค้างส่งของ email หนึ่ง (รวมทุกโจทย์) ตามลำดับเข้า — คนละ email ไม่เห็นของกัน
+ * รายการระบุตัวด้วย (scenario, runNo, checkNo) จึงลบตัวที่ส่งแล้วได้ถูกตัว แม้อีกแท็บของ email เดียวกันจะส่งไปก่อน
+ * @template {{ scenario: string, runNo: number, checkNo: number }} T
+ * @param {ProgressStorage} storage @param {string} email
+ */
+export function unsentQueue(storage, email) {
+  const key = `${PREFIX}queue:email:${email.toLowerCase()}`
+  /** @param {T} a @param {T} b */
+  const same = (a, b) => a.scenario === b.scenario && a.runNo === b.runNo && a.checkNo === b.checkNo
+  /** @returns {T[]} ข้อมูลเสียหรือรูปผิด = ไม่มี */
+  function items() {
+    try {
+      const parsed = JSON.parse(storage.getItem(key) ?? "[]")
+      return Array.isArray(parsed) ? parsed.filter((r) => r && typeof r.scenario === "string" && Number.isInteger(r.runNo) && Number.isInteger(r.checkNo)) : []
+    } catch {
+      return []
+    }
+  }
+  /** @param {T[]} list */
+  const write = (list) => storage.setItem(key, JSON.stringify(list))
+  return {
+    /** รายการแรกที่ยังค้าง @returns {T | undefined} */
+    head: () => items()[0],
+    size: () => items().length,
+    /** @param {T} record */
+    push: (record) => write([...items().filter((r) => !same(r, record)), record]),
+    /** @param {T} record */
+    remove: (record) => write(items().filter((r) => !same(r, record))),
+  }
+}
+
 /** @param {ProgressStorage} storage @param {Player} player @param {RunState} run */
 export function saveRun(storage, player, run) {
   const { scenario, ...rest } = run

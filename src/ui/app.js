@@ -3,7 +3,7 @@
 import { BOARD, BOUNDARY as BOX } from "../engine/board.js"
 import { browserStorage, hasPassed, loadRun, playerFrom, PRACTICE, recommendedLevel, saveRun } from "../engine/progress.js"
 import { SORT_BIN_NAMES } from "../engine/names.js"
-import { lmsSender, sendCheck } from "../engine/results.js"
+import { lmsSender, queuedSender, sendCheck } from "../engine/results.js"
 import { SORT_BINS, apply, palette, revealedSpots, sortResult } from "../engine/run.js"
 import { actorLook, sceneOf } from "../engine/scene.js"
 import { isPairSpot, pairSpot, spotPieces } from "../engine/spot.js"
@@ -23,8 +23,10 @@ const SVG_NS = "http://www.w3.org/2000/svg"
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"))
 const player = playerFrom(location.search)
-// โหมดฝึกไม่มีที่ส่งผล
-const results = player === PRACTICE ? null : lmsSender(player.token)
+// ต้องประกาศก่อน main() — main ใช้ทันทีก่อน await แรก
+const storage = browserStorage()
+// โหมดฝึกไม่มีที่ส่งผล; นศ. ส่งผ่านคิวของ email ตัวเอง ส่งไม่สำเร็จก็ไม่หาย
+const results = player === PRACTICE ? null : queuedSender(storage, player.email, lmsSender(player.token))
 
 /** @typedef {{ id: string, level: number, title: string, file?: string }} CatalogEntry  file ไม่มี = โจทย์ยังไม่ได้สร้าง */
 /** @type {CatalogEntry[]} */
@@ -67,6 +69,9 @@ async function main() {
   // มี token แต่อ่านไม่ได้: บอกให้ชัด ไม่ปล่อยให้ทำการบ้านในโหมดฝึกโดยไม่รู้ตัว
   if (player === PRACTICE && new URLSearchParams(location.search).has("t"))
     banner.textContent = "อ่านลิงก์จาก CE-CodeClass ไม่ได้ ตอนนี้เป็นโหมดฝึก — ผลไม่ถูกส่งให้อาจารย์ · ลองกดเปิดเกมจาก CE-CodeClass ใหม่"
+  // เปิดใหม่ด้วย token ของ email เดิม: ส่งผลที่ค้างไว้ก่อนหน้า
+  showUnsent()
+  results?.flush().then(showUnsent)
   /** @type {CatalogEntry[]} */
   const entries = await (await fetch("scenarios/index.json")).json()
   catalog = entries.sort((a, b) => a.level - b.level)
@@ -97,13 +102,18 @@ function resetView() {
   marksStale = false
 }
 
-const storage = browserStorage()
 
 /** บอกผลให้โปรแกรมอ่านหน้าจอ (กล่องคำพูดถูกวาดใหม่ทุกครั้ง จึงประกาศแยก) @param {string} message */
 function announce(message) {
   const live = /** @type {HTMLElement} */ (document.getElementById("announcer"))
   live.textContent = ""
   requestAnimationFrame(() => (live.textContent = message))
+}
+
+/** แถบเตือนเมื่อยังมีผลค้างส่ง — ยังเล่นต่อได้ตามปกติ */
+function showUnsent() {
+  const banner = /** @type {HTMLElement} */ (document.getElementById("unsent-banner"))
+  banner.hidden = !results || results.pending() === 0
 }
 
 /** @param {Command} cmd */
@@ -123,8 +133,8 @@ function dispatch(cmd) {
   render()
   if (cmd.type === "check" && run.lastCheck && run.checkNo > before) {
     announce(run.passed ? "ผ่านแล้ว" : `ตรวจรอบที่ ${run.checkNo}: ยังมี ${run.lastCheck.mistakes.length} จุดที่ไม่ถูก`)
-    // ส่งไม่สำเร็จยังเล่นต่อได้ — คิวและแถบเตือนเป็นงานของ #13
-    if (results) sendCheck(results, player, run).catch((err) => console.warn("ส่งผลรอบตรวจไม่สำเร็จ", err))
+    // ส่งไม่สำเร็จเข้าคิว ยังเล่นต่อได้ แถบเตือนบอกว่ามีผลค้าง
+    if (results) sendCheck(results, player, run).then(showUnsent)
   }
   if (cmd.type === "sort") announce(app.querySelector(".bubble .verdict")?.textContent ?? "")
 }
