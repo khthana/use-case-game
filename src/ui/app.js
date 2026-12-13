@@ -3,6 +3,7 @@
 import { BOARD, BOUNDARY as BOX } from "../engine/board.js"
 import { browserStorage, hasPassed, loadRun, playerFrom, PRACTICE, recommendedLevel, saveRun } from "../engine/progress.js"
 import { SORT_BIN_NAMES } from "../engine/names.js"
+import { lmsSender, sendCheck } from "../engine/results.js"
 import { SORT_BINS, apply, palette, revealedSpots, sortResult } from "../engine/run.js"
 import { actorLook, sceneOf } from "../engine/scene.js"
 import { isPairSpot, pairSpot, spotPieces } from "../engine/spot.js"
@@ -22,6 +23,8 @@ const SVG_NS = "http://www.w3.org/2000/svg"
 
 const app = /** @type {HTMLElement} */ (document.getElementById("app"))
 const player = playerFrom(location.search)
+// โหมดฝึกไม่มีที่ส่งผล
+const results = player === PRACTICE ? null : lmsSender(player.token)
 
 /** @typedef {{ id: string, level: number, title: string, file?: string }} CatalogEntry  file ไม่มี = โจทย์ยังไม่ได้สร้าง */
 /** @type {CatalogEntry[]} */
@@ -118,8 +121,11 @@ function dispatch(cmd) {
   if (cmd.type === "replay" && run !== prev) resetView()
   if (run !== prev) saveRun(storage, player, run)
   render()
-  if (cmd.type === "check" && run.lastCheck && run.checkNo > before)
+  if (cmd.type === "check" && run.lastCheck && run.checkNo > before) {
     announce(run.passed ? "ผ่านแล้ว" : `ตรวจรอบที่ ${run.checkNo}: ยังมี ${run.lastCheck.mistakes.length} จุดที่ไม่ถูก`)
+    // ส่งไม่สำเร็จยังเล่นต่อได้ — คิวและแถบเตือนเป็นงานของ #13
+    if (results) sendCheck(results, player, run).catch((err) => console.warn("ส่งผลรอบตรวจไม่สำเร็จ", err))
+  }
   if (cmd.type === "sort") announce(app.querySelector(".bubble .verdict")?.textContent ?? "")
 }
 

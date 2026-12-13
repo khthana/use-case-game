@@ -11,7 +11,7 @@ import { basicClinic, clinic, clinicDiagramOnly, connect, fullDiagram, place } f
 const play = (commands, from = startRun(basicClinic)) => commands.reduce(apply, from)
 /** @type {Command} */
 const CHECK = { type: "check" }
-const ANNA = { email: "anna@kmitl.ac.th" }
+const ANNA = { email: "anna@kmitl.ac.th", token: "anna.sig" }
 
 describe("ความคืบหน้า", () => {
   it("บันทึกแล้วเปิดใหม่ได้สถานะเดิมทุกอย่าง (กระดาน ตัวนับต่อตำแหน่ง รอบตรวจ ผลรอบล่าสุด)", () => {
@@ -49,10 +49,10 @@ describe("ความคืบหน้า", () => {
     const storage = memoryStorage()
     const annaRun = play([place("pt"), CHECK])
     saveRun(storage, ANNA, annaRun)
-    saveRun(storage, { email: "ben@kmitl.ac.th" }, play([place("dr")]))
+    saveRun(storage, { email: "ben@kmitl.ac.th", token: "ben.sig" }, play([place("dr")]))
 
     expect(loadRun(storage, ANNA, basicClinic)).toEqual(annaRun)
-    expect(loadRun(storage, { email: "ben@kmitl.ac.th" }, basicClinic).pieces.map((p) => p.id)).toEqual(["dr"])
+    expect(loadRun(storage, { email: "ben@kmitl.ac.th", token: "ben.sig" }, basicClinic).pieces.map((p) => p.id)).toEqual(["dr"])
   })
 
   it("โหมดฝึกเก็บแยก และไม่ย้ายไปนับรวมกับ email ใดภายหลัง", () => {
@@ -62,7 +62,7 @@ describe("ความคืบหน้า", () => {
 
     expect(loadRun(storage, PRACTICE, basicClinic)).toEqual(practiced)
     expect(loadRun(storage, ANNA, basicClinic)).toEqual(startRun(basicClinic))
-    expect(loadRun(storage, { email: "practice" }, basicClinic)).toEqual(startRun(basicClinic))
+    expect(loadRun(storage, { email: "practice", token: "x.sig" }, basicClinic)).toEqual(startRun(basicClinic))
   })
 
   it("แต่ละโจทย์เก็บแยกกัน", () => {
@@ -132,7 +132,7 @@ describe("ผู้เล่น", () => {
 
   it("มี token ใช้ email ใน token", () => {
     const t = token({ email: "anna@kmitl.ac.th", courseKey: "oop", purpose: "usecase-game", exp: 1 })
-    expect(playerFrom(`?t=${t}`)).toEqual(ANNA)
+    expect(playerFrom(`?t=${t}`)).toEqual({ email: "anna@kmitl.ac.th", token: t })
   })
 
   it("token อ่านไม่ได้ถือเป็นโหมดฝึก", () => {

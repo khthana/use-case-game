@@ -8,7 +8,7 @@ import { startRun } from "./run.js"
 /** @typedef {Pick<Storage, "getItem" | "setItem">} ProgressStorage */
 /** สิ่งที่เก็บต่อโจทย์: การเล่นล่าสุด (ไม่รวมตัวโจทย์) และเคยผ่านหรือยัง
  * @typedef {{ run: Omit<RunState, "scenario">, everPassed: boolean }} Saved */
-/** ผู้เล่น: นศ. ที่เปิดจาก CE-CodeClass (มี email) หรือโหมดฝึก @typedef {{ email: string } | typeof PRACTICE} Player */
+/** ผู้เล่น: นศ. ที่เปิดจาก CE-CodeClass (มี email) หรือโหมดฝึก @typedef {{ email: string, token: string } | typeof PRACTICE} Player */
 
 /** โหมดฝึก: ความคืบหน้าแยกจาก email ทุกคน และไม่ย้ายไปนับรวมภายหลัง */
 export const PRACTICE = "practice"
@@ -79,6 +79,7 @@ function read(storage, player, scenarioId) {
 /**
  * ผู้เล่นจาก query string ของหน้าเกม: ไม่มี token (`?t=`) หรืออ่าน token ไม่ได้ = โหมดฝึก
  * token คือ payload (JSON แบบ base64url) จุด ลายเซ็น — เกมอ่านแค่ email เพื่อแยกความคืบหน้า
+ * และเก็บ token ไว้แนบตอนส่งผลรอบตรวจ
  * ไม่ได้เชื่อ token เป็นการยืนยันตัวตน (LMS ตรวจลายเซ็นตอนรับผล)
  * @param {string} search @returns {Player}
  */
@@ -89,7 +90,7 @@ export function playerFrom(search) {
     const b64 = token.split(".")[0].replace(/-/g, "+").replace(/_/g, "/")
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
     const { email } = JSON.parse(new TextDecoder().decode(bytes))
-    return typeof email === "string" && email.includes("@") ? { email } : PRACTICE
+    return typeof email === "string" && email.includes("@") ? { email, token } : PRACTICE
   } catch {
     return PRACTICE
   }
